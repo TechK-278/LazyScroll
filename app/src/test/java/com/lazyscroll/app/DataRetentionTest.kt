@@ -2,7 +2,7 @@ package com.lazyscroll.app
 
 import com.lazyscroll.app.core.utils.FormatUtils
 import com.lazyscroll.app.data.database.AnalyticsDao
-import com.lazyscroll.app.data.database.DailyAppUsageEntity
+import com.lazyscroll.app.data.database.DailyGlobalUsageEntity
 import com.lazyscroll.app.data.repository.AnalyticsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,22 +14,22 @@ import org.junit.Test
 import java.util.Calendar
 
 /**
- * Verifies the mandatory 30-day maximum retention policy for local analytics.
+ * Verifies the mandatory 30-day maximum retention policy for anonymous local analytics.
  */
 class DataRetentionTest {
 
     private class FakeAnalyticsDao : AnalyticsDao {
-        val rows = mutableMapOf<Pair<String, String>, DailyAppUsageEntity>()
-        private val flow = MutableStateFlow<List<DailyAppUsageEntity>>(emptyList())
+        val rows = mutableMapOf<String, DailyGlobalUsageEntity>()
+        private val flow = MutableStateFlow<List<DailyGlobalUsageEntity>>(emptyList())
 
-        override fun observeAll(): Flow<List<DailyAppUsageEntity>> = flow
-        override suspend fun getRow(dateKey: String, packageName: String) = rows[dateKey to packageName]
-        override suspend fun upsert(entity: DailyAppUsageEntity) {
-            rows[entity.dateKey to entity.packageName] = entity
+        override fun observeAll(): Flow<List<DailyGlobalUsageEntity>> = flow
+        override suspend fun getRow(dateKey: String) = rows[dateKey]
+        override suspend fun upsert(entity: DailyGlobalUsageEntity) {
+            rows[entity.dateKey] = entity
             flow.value = rows.values.toList()
         }
         override suspend fun deleteOlderThan(cutoffDateKey: String): Int {
-            val expired = rows.keys.filter { it.first < cutoffDateKey }
+            val expired = rows.keys.filter { it < cutoffDateKey }
             expired.forEach { rows.remove(it) }
             flow.value = rows.values.toList()
             return expired.size
@@ -59,15 +59,15 @@ class DataRetentionTest {
         val recentKey = dateDaysAgo(5, nowMs)
         val todayKey = FormatUtils.todayDateKey(nowMs)
 
-        dao.upsert(DailyAppUsageEntity(expiredKey, "com.example.a", swipeUpCount = 10))
-        dao.upsert(DailyAppUsageEntity(boundaryExpiredKey, "com.example.a", swipeUpCount = 4))
-        dao.upsert(DailyAppUsageEntity(recentKey, "com.example.a", swipeUpCount = 3))
-        dao.upsert(DailyAppUsageEntity(todayKey, "com.example.a", swipeUpCount = 2))
+        dao.upsert(DailyGlobalUsageEntity(expiredKey, swipeUpCount = 10))
+        dao.upsert(DailyGlobalUsageEntity(boundaryExpiredKey, swipeUpCount = 4))
+        dao.upsert(DailyGlobalUsageEntity(recentKey, swipeUpCount = 3))
+        dao.upsert(DailyGlobalUsageEntity(todayKey, swipeUpCount = 2))
 
         val deleted = repo.purgeExpiredRecords(retentionDays = 30, nowMs = nowMs)
 
         assertEquals(2, deleted)
-        val remainingDates = dao.rows.keys.map { it.first }.toSet()
+        val remainingDates = dao.rows.keys.toSet()
         assertFalse(expiredKey in remainingDates)
         assertFalse(boundaryExpiredKey in remainingDates)
         assertTrue(recentKey in remainingDates)
@@ -78,7 +78,7 @@ class DataRetentionTest {
     fun clearAll_removesAllLocalAnalyticsRows() = runTest {
         val dao = FakeAnalyticsDao()
         val repo = AnalyticsRepository(dao)
-        dao.upsert(DailyAppUsageEntity(FormatUtils.todayDateKey(), "com.example.a", swipeUpCount = 5))
+        dao.upsert(DailyGlobalUsageEntity(FormatUtils.todayDateKey(), swipeUpCount = 5))
         repo.clearAll()
         assertTrue(dao.rows.isEmpty())
     }
