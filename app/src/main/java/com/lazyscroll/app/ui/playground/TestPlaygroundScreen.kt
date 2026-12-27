@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.VerticalPager
@@ -28,28 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lazyscroll.app.core.model.DiagnosticSnapshot
+import com.lazyscroll.app.ui.theme.LazyScrollSpacing
 import com.lazyscroll.app.ui.theme.LazyScrollThemeTokens
 
-private val cardGradients = listOf(
-    listOf(Color(0xFF1F1638), Color(0xFF0E1428)),
-    listOf(Color(0xFF112A36), Color(0xFF0D1420)),
-    listOf(Color(0xFF2B1830), Color(0xFF10131C)),
-    listOf(Color(0xFF152A22), Color(0xFF0C1418)),
-    listOf(Color(0xFF2C2214), Color(0xFF11131A)),
-    listOf(Color(0xFF19223B), Color(0xFF0D0F18)),
-    listOf(Color(0xFF2A1626), Color(0xFF10131D)),
-    listOf(Color(0xFF102A33), Color(0xFF0C131C)),
-    listOf(Color(0xFF221A3C), Color(0xFF0F121D)),
-    listOf(Color(0xFF192B1F), Color(0xFF0D1418)),
-    listOf(Color(0xFF2B1F16), Color(0xFF101219)),
-    listOf(Color(0xFF162438), Color(0xFF0B0E16))
-)
+private const val PLAYGROUND_PAGE_COUNT = 12
 
 @Composable
 fun TestPlaygroundScreen(
@@ -60,23 +44,32 @@ fun TestPlaygroundScreen(
     onBack: () -> Unit
 ) {
     val colors = LazyScrollThemeTokens.colors
-    val pagerState = rememberPagerState(pageCount = { cardGradients.size })
+    val pagerState = rememberPagerState(pageCount = { PLAYGROUND_PAGE_COUNT })
 
     DisposableEffect(Unit) {
         onSetPlaygroundActive(true)
         onDispose { onSetPlaygroundActive(false) }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
         VerticalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize()
         ) { pageIndex ->
-            val gradient = cardGradients[pageIndex % cardGradients.size]
+            // Subtle alternating tonal surfaces derived strictly from semantic theme tokens
+            val pageBg = when (pageIndex % 3) {
+                0 -> colors.background
+                1 -> colors.surfaceContainer
+                else -> colors.primaryContainer.copy(alpha = if (colors.isDark) 0.42f else 0.55f)
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Brush.verticalGradient(gradient))
+                    .background(pageBg)
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -87,44 +80,43 @@ fun TestPlaygroundScreen(
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowUp,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.45f),
-                        modifier = Modifier.size(30.dp)
+                        tint = colors.textSecondary.copy(alpha = 0.55f),
+                        modifier = Modifier.size(28.dp)
                     )
                     Text(
-                        text = "${pageIndex + 1} / ${cardGradients.size}",
+                        text = "${pageIndex + 1} / $PLAYGROUND_PAGE_COUNT",
                         style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = colors.textPrimary
                     )
                     Text(
                         text = if (permissionEnabled) {
-                            "Press your physical volume buttons now"
+                            "Press your physical volume buttons to scroll"
                         } else {
-                            "Swipe vertically or enable Accessibility Service to test volume buttons"
+                            "Swipe vertically or enable Accessibility Service to test buttons"
                         },
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = colors.textSecondary,
                         textAlign = TextAlign.Center
                     )
                     val nextBtn = if (reverseDirection) "Volume Up" else "Volume Down"
                     val prevBtn = if (reverseDirection) "Volume Down" else "Volume Up"
                     Text(
-                        text = "$nextBtn → Next card   ·   $prevBtn → Previous card",
+                        text = "$nextBtn → Next   ·   $prevBtn → Previous",
                         style = MaterialTheme.typography.labelMedium,
-                        color = colors.secondaryAccent,
+                        color = colors.primary,
                         textAlign = TextAlign.Center
                     )
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.45f),
-                        modifier = Modifier.size(30.dp)
+                        tint = colors.textSecondary.copy(alpha = 0.55f),
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
         }
 
-        // Top back overlay
+        // Top overlay chrome using theme tokens
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -133,58 +125,59 @@ fun TestPlaygroundScreen(
         ) {
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = Color(0xFF0B0D12).copy(alpha = 0.65f)
+                color = colors.surface.copy(alpha = 0.92f),
+                border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f))
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.size(LazyScrollSpacing.MinTouchTarget)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
-                        tint = Color.White
+                        tint = colors.textPrimary
                     )
                 }
             }
             Spacer(modifier = Modifier.weight(1f))
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = Color(0xFF0B0D12).copy(alpha = 0.65f)
+                color = colors.surface.copy(alpha = 0.92f),
+                border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.5f))
             ) {
                 Text(
                     text = "Test Playground",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White,
+                    color = colors.textPrimary,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 )
             }
         }
 
-        // Live in-memory diagnostic panel at bottom
+        // Clean bottom diagnostic panel (in-memory only)
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(16.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF0B0D12).copy(alpha = 0.82f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+            shape = RoundedCornerShape(LazyScrollSpacing.RadiusMedium),
+            color = colors.surface.copy(alpha = 0.95f),
+            border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.6f))
         ) {
             Column(
-                modifier = Modifier.padding(14.dp),
+                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "LIVE DIAGNOSTICS (in-memory only)",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.secondaryAccent,
-                    fontWeight = FontWeight.SemiBold
+                    text = "Diagnostics (in-memory only)",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.primary
                 )
                 DiagRow("Last button", diagnostics.lastButton)
                 DiagRow("Press type", diagnostics.lastPressType)
                 DiagRow("Action", diagnostics.lastAction)
                 DiagRow("Gesture", diagnostics.gestureStatus)
-                DiagRow(
-                    "Response time",
-                    diagnostics.responseTimeMs?.let { "$it ms" } ?: "—"
-                )
+                DiagRow("Response time", diagnostics.responseTimeMs?.let { "$it ms" } ?: "—")
             }
         }
     }
@@ -192,6 +185,7 @@ fun TestPlaygroundScreen(
 
 @Composable
 private fun DiagRow(label: String, value: String) {
+    val colors = LazyScrollThemeTokens.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -199,13 +193,12 @@ private fun DiagRow(label: String, value: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.68f)
+            color = colors.textSecondary
         )
         Text(
             text = value,
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White,
-            fontWeight = FontWeight.Medium
+            color = colors.textPrimary
         )
     }
 }
