@@ -1,9 +1,12 @@
 package com.lazyscroll.app.viewmodel
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.view.accessibility.AccessibilityManager
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazyscroll.app.LazyScrollApplication
@@ -73,6 +76,11 @@ class LazyScrollViewModel(application: Application) : AndroidViewModel(applicati
     private val _batteryOptimized = MutableStateFlow(!AccessibilityHelper.isIgnoringBatteryOptimizations(app))
     val batteryOptimized: StateFlow<Boolean> = _batteryOptimized.asStateFlow()
 
+    private val _cameraPermissionGranted = MutableStateFlow(
+        ContextCompat.checkSelfPermission(app, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    )
+    val cameraPermissionGranted: StateFlow<Boolean> = _cameraPermissionGranted.asStateFlow()
+
     private val _installedApps = MutableStateFlow<List<InstalledAppInfo>>(emptyList())
     val installedApps: StateFlow<List<InstalledAppInfo>> = _installedApps.asStateFlow()
 
@@ -124,6 +132,8 @@ class LazyScrollViewModel(application: Application) : AndroidViewModel(applicati
         _permissionEnabled.value = AccessibilityHelper.isAccessibilityServiceEnabled(app)
         _conflictingServices.value = AccessibilityHelper.getConflictingKeyFilterServices(app)
         _batteryOptimized.value = !AccessibilityHelper.isIgnoringBatteryOptimizations(app)
+        _cameraPermissionGranted.value =
+            ContextCompat.checkSelfPermission(app, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     }
 
     fun refreshInstalledApps() {
@@ -359,6 +369,26 @@ class LazyScrollViewModel(application: Application) : AndroidViewModel(applicati
 
     fun clearAnalytics() {
         viewModelScope.launch { container.analyticsRepository.clearAll() }
+    }
+
+    /**
+     * Resets user preferences to defaults while preserving analytics opt-in choice
+     * and onboarding completion state.
+     */
+    fun resetPreferencesOnly() {
+        updateSettings { current ->
+            val defaults = LazyScrollSettings()
+            defaults.copy(
+                onboardingCompleted = current.onboardingCompleted,
+                permissionConsentGiven = current.permissionConsentGiven,
+                analyticsEnabled = current.analyticsEnabled
+            )
+        }
+    }
+
+    fun disableLazyScroll() {
+        container.timerManager.cancel()
+        updateSettings { it.copy(masterEnabled = false, bluetoothEnabled = false) }
     }
 
     fun clearAllLocalData() {

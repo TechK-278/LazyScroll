@@ -95,6 +95,7 @@ fun LazyScrollAppRoot(
     val permissionEnabled by viewModel.permissionEnabled.collectAsStateWithLifecycle()
     val conflictingServices by viewModel.conflictingServices.collectAsStateWithLifecycle()
     val batteryOptimized by viewModel.batteryOptimized.collectAsStateWithLifecycle()
+    val cameraPermissionGranted by viewModel.cameraPermissionGranted.collectAsStateWithLifecycle()
     val installedApps by viewModel.installedApps.collectAsStateWithLifecycle()
     val isScanningApps by viewModel.isScanningApps.collectAsStateWithLifecycle()
     val analytics by viewModel.analytics.collectAsStateWithLifecycle()
@@ -322,6 +323,7 @@ fun LazyScrollAppRoot(
                     settings = settings,
                     permissionEnabled = permissionEnabled,
                     batteryOptimized = batteryOptimized,
+                    cameraPermissionGranted = cameraPermissionGranted,
                     onThemeMode = { viewModel.setThemeMode(it) },
                     onAccentPreset = { viewModel.setAccentPreset(it) },
                     onReducedAnimations = { viewModel.setReducedAnimations(it) },
@@ -336,6 +338,9 @@ fun LazyScrollAppRoot(
                     onOpenHeadGesture = { navController.navigate(Routes.HEAD_GESTURE) { launchSingleTop = true } },
                     onOpenHelp = { navController.navigate(Routes.HELP) { launchSingleTop = true } },
                     onOpenPrivacyPolicy = { navController.navigate(Routes.PRIVACY) { launchSingleTop = true } },
+                    onClearAnalytics = { viewModel.clearAnalytics() },
+                    onResetPreferences = { viewModel.resetPreferencesOnly() },
+                    onDisableLazyScroll = { viewModel.disableLazyScroll() },
                     onClearAllData = { viewModel.clearAllLocalData() }
                 )
             }
