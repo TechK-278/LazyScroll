@@ -14,13 +14,19 @@
         android:name="android.hardware.camera.any"
         android:required="false" />
 
-    <!-- Explicitly block transitive network permissions pulled in by ML Kit's datatransport library.
+    <!-- Explicitly block all network permissions (including transitive ML Kit datatransport deps).
          LazyScroll and bundled ML Kit Face Detection run completely offline. -->
     <uses-permission
         android:name="android.permission.INTERNET"
         tools:node="remove" />
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_WIFI_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.CHANGE_NETWORK_STATE"
         tools:node="remove" />
 
     <!-- Package visibility (Android 11+) without broad QUERY_ALL_PACKAGES -->
@@ -42,7 +48,9 @@
 
     <application
         android:name=".LazyScrollApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
