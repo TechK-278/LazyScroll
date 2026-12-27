@@ -19,14 +19,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.PauseCircleOutline
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,10 +46,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lazyscroll.app.core.model.ServiceStatus
+import com.lazyscroll.app.ui.theme.LazyScrollSpacing
 import com.lazyscroll.app.ui.theme.LazyScrollThemeTokens
 
+/**
+ * Primary grouped surface container matching native Android / Pixel Settings style.
+ * Uses subtle tonal separation with NO heavy shadows or loud borders.
+ */
 @Composable
 fun SectionCard(
     modifier: Modifier = Modifier,
@@ -52,63 +69,71 @@ fun SectionCard(
             .then(
                 if (onClick != null) {
                     Modifier
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(LazyScrollSpacing.RadiusMedium))
                         .clickable(role = Role.Button, onClick = onClick)
                 } else {
                     Modifier
                 }
             ),
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.7f))
+        shape = RoundedCornerShape(LazyScrollSpacing.RadiusMedium),
+        color = colors.surface
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(LazyScrollSpacing.CardPadding),
             content = content
         )
+    }
+}
+
+/**
+ * Grouped settings block with horizontal padding managed per row for seamless hairlines.
+ */
+@Composable
+fun SettingGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = LazyScrollThemeTokens.colors
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(LazyScrollSpacing.RadiusLarge),
+        color = colors.surface
+    ) {
+        Column(content = content)
     }
 }
 
 @Composable
 fun StatusPill(status: ServiceStatus, modifier: Modifier = Modifier) {
     val colors = LazyScrollThemeTokens.colors
-    val dotColor = when (status) {
-        ServiceStatus.ACTIVE -> colors.success
-        ServiceStatus.PAUSED -> colors.warning
-        ServiceStatus.WAITING_FOR_PERMISSION -> colors.warning
-        ServiceStatus.DISABLED -> colors.textSecondary
-        ServiceStatus.UNAVAILABLE -> colors.error
-    }
-    val label = when (status) {
-        ServiceStatus.ACTIVE -> "Active"
-        ServiceStatus.PAUSED -> "Paused"
-        ServiceStatus.WAITING_FOR_PERMISSION -> "Permission needed"
-        ServiceStatus.DISABLED -> "Disabled"
-        ServiceStatus.UNAVAILABLE -> "Unavailable"
+    val (tint, icon, label) = when (status) {
+        ServiceStatus.ACTIVE -> Triple(colors.success, Icons.Rounded.CheckCircle, "Active")
+        ServiceStatus.PAUSED -> Triple(colors.warning, Icons.Rounded.PauseCircleOutline, "Paused")
+        ServiceStatus.WAITING_FOR_PERMISSION -> Triple(colors.warning, Icons.Rounded.Shield, "Permission needed")
+        ServiceStatus.DISABLED -> Triple(colors.textSecondary, Icons.Rounded.PowerSettingsNew, "Disabled")
+        ServiceStatus.UNAVAILABLE -> Triple(colors.error, Icons.Rounded.ErrorOutline, "Unavailable")
     }
 
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(999.dp),
-        color = dotColor.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, dotColor.copy(alpha = 0.35f))
+        color = tint.copy(alpha = 0.12f)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(dotColor)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(14.dp)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = dotColor,
-                fontWeight = FontWeight.SemiBold
+                color = tint
             )
         }
     }
@@ -125,13 +150,18 @@ fun ScreenTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(
+                start = if (onBack != null) 8.dp else LazyScrollSpacing.ScreenHorizontal,
+                end = if (actions != null) 10.dp else LazyScrollSpacing.ScreenHorizontal,
+                top = 12.dp,
+                bottom = 12.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
             IconButton(
                 onClick = onBack,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(LazyScrollSpacing.MinTouchTarget)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -166,9 +196,9 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
     val colors = LazyScrollThemeTokens.colors
     Text(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = colors.textPrimary,
-        modifier = modifier.padding(top = 8.dp, bottom = 8.dp)
+        style = MaterialTheme.typography.labelLarge,
+        color = colors.primary,
+        modifier = modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp)
     )
 }
 
@@ -179,26 +209,32 @@ fun SettingsToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     icon: ImageVector? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
 ) {
     val colors = LazyScrollThemeTokens.colors
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 58.dp)
             .clickable(enabled = enabled, role = Role.Switch) { onCheckedChange(!checked) }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            IconBadge(icon = icon, tint = colors.accent)
-            Spacer(modifier = Modifier.width(12.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (enabled) colors.textSecondary else colors.disabled,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(modifier = Modifier.width(16.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (enabled) colors.textPrimary else colors.textSecondary
+                color = if (enabled) colors.textPrimary else colors.disabled
             )
             if (subtitle != null) {
                 Spacer(modifier = Modifier.height(2.dp))
@@ -215,10 +251,11 @@ fun SettingsToggleRow(
             onCheckedChange = onCheckedChange,
             enabled = enabled,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = colors.background,
-                checkedTrackColor = colors.accent,
+                checkedThumbColor = colors.onPrimary,
+                checkedTrackColor = colors.primary,
                 uncheckedThumbColor = colors.textSecondary,
-                uncheckedTrackColor = colors.surfaceElevated
+                uncheckedTrackColor = colors.surfaceVariant,
+                uncheckedBorderColor = colors.outline
             )
         )
     }
@@ -231,21 +268,26 @@ fun SettingsNavRow(
     icon: ImageVector? = null,
     iconTint: Color? = null,
     trailingText: String? = null,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = LazyScrollThemeTokens.colors
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
-            .clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            IconBadge(icon = icon, tint = iconTint ?: colors.accent)
-            Spacer(modifier = Modifier.width(12.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint ?: colors.textSecondary,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(modifier = Modifier.width(16.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -266,14 +308,15 @@ fun SettingsNavRow(
             Text(
                 text = trailingText,
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.accent,
+                color = colors.primary,
                 modifier = Modifier.padding(end = 4.dp)
             )
         }
         Icon(
             imageVector = Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = colors.textSecondary
+            tint = colors.textSecondary.copy(alpha = 0.7f),
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -286,9 +329,9 @@ fun IconBadge(
 ) {
     Box(
         modifier = modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(tint.copy(alpha = 0.14f)),
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(tint.copy(alpha = 0.12f)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -297,5 +340,133 @@ fun IconBadge(
             tint = tint,
             modifier = Modifier.size(20.dp)
         )
+    }
+}
+
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: ImageVector? = null
+) {
+    val colors = LazyScrollThemeTokens.colors
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp),
+        shape = RoundedCornerShape(999.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
+            disabledContainerColor = colors.surfaceVariant,
+            disabledContentColor = colors.disabled
+        )
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Text(text = text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val colors = LazyScrollThemeTokens.colors
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, colors.outline)
+    ) {
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+    }
+}
+
+@Composable
+fun ConfirmationDialog(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    isDestructive: Boolean = false,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LazyScrollThemeTokens.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surfaceContainer,
+        title = { Text(title, color = colors.textPrimary, style = MaterialTheme.typography.titleMedium) },
+        text = { Text(body, color = colors.textSecondary, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = confirmLabel,
+                    color = if (isDestructive) colors.error else colors.primary
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = colors.textSecondary)
+            }
+        }
+    )
+}
+
+@Composable
+fun EmptyState(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = LazyScrollThemeTokens.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.textSecondary,
+            modifier = Modifier.size(40.dp)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+fun LoadingIndicator(modifier: Modifier = Modifier) {
+    val colors = LazyScrollThemeTokens.colors
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(color = colors.primary, strokeWidth = 2.5.dp)
     }
 }
