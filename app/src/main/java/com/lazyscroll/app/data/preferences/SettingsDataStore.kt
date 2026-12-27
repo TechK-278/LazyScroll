@@ -69,7 +69,10 @@ class SettingsDataStore(private val context: Context) {
         val SLEEP_TIMER_NOTIFY = booleanPreferencesKey("sleep_timer_notify")
 
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
+        val OLED_BLACK_ENABLED = booleanPreferencesKey("oled_black_enabled")
         val ACCENT_PRESET = stringPreferencesKey("accent_preset")
+        val CUSTOM_ACCENT_HUE = floatPreferencesKey("custom_accent_hue")
         val REDUCED_ANIMATIONS = booleanPreferencesKey("reduced_animations")
 
         val APP_RULES_JSON = stringPreferencesKey("app_rules_json")
@@ -157,8 +160,11 @@ class SettingsDataStore(private val context: Context) {
             ),
             analyticsConsentVersion = this[Keys.ANALYTICS_CONSENT_VERSION] ?: 0,
             sleepTimerNotifyEnabled = this[Keys.SLEEP_TIMER_NOTIFY] ?: true,
-            themeMode = parseEnum(this[Keys.THEME_MODE], ThemeMode.DARK),
-            accentPreset = parseEnum(this[Keys.ACCENT_PRESET], AccentPreset.VIOLET),
+            themeMode = parseEnum(this[Keys.THEME_MODE], ThemeMode.SYSTEM),
+            dynamicColorEnabled = this[Keys.DYNAMIC_COLOR_ENABLED] ?: true,
+            oledBlackEnabled = this[Keys.OLED_BLACK_ENABLED] ?: false,
+            accentPreset = AccentPreset.fromStoredName(this[Keys.ACCENT_PRESET]),
+            customAccentHue = (this[Keys.CUSTOM_ACCENT_HUE] ?: 145f).coerceIn(0f, 360f),
             reducedAnimations = this[Keys.REDUCED_ANIMATIONS] ?: false,
             appRules = appRules,
             bluetoothEnabled = this[Keys.BLUETOOTH_ENABLED] ?: false,
@@ -200,7 +206,10 @@ class SettingsDataStore(private val context: Context) {
         this[Keys.SLEEP_TIMER_NOTIFY] = s.sleepTimerNotifyEnabled
 
         this[Keys.THEME_MODE] = s.themeMode.name
+        this[Keys.DYNAMIC_COLOR_ENABLED] = s.dynamicColorEnabled
+        this[Keys.OLED_BLACK_ENABLED] = s.oledBlackEnabled
         this[Keys.ACCENT_PRESET] = s.accentPreset.name
+        this[Keys.CUSTOM_ACCENT_HUE] = s.customAccentHue
         this[Keys.REDUCED_ANIMATIONS] = s.reducedAnimations
 
         this[Keys.APP_RULES_JSON] = encodeAppRules(s.appRules)

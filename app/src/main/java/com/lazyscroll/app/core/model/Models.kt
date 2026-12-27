@@ -77,16 +77,45 @@ enum class OperatingMode(val label: String, val description: String) {
 }
 
 enum class ThemeMode(val label: String) {
-    DARK("Dark"),
     LIGHT("Light"),
+    DARK("Dark"),
     SYSTEM("System")
 }
 
-enum class AccentPreset(val label: String, val darkHex: Long, val lightHex: Long) {
-    VIOLET("Soft Violet", 0xFFA78BFA, 0xFF6D4BD1),
-    CYAN("Cool Cyan", 0xFF67E8F9, 0xFF0E7490),
-    MINT("Night Mint", 0xFF4ADE80, 0xFF15803D),
-    AMBER("Warm Amber", 0xFFFBBF24, 0xFFB45309)
+/**
+ * Curated, restrained accent palettes inspired by Pixel Settings, Digital Wellbeing,
+ * and Nothing OS. Supports Material You dynamic colours (default on Android 12+)
+ * and a user-selectable custom hue.
+ */
+enum class AccentPreset(
+    val label: String,
+    val darkHex: Long,
+    val lightHex: Long
+) {
+    MONOCHROME("Monochrome", 0xFFE6E6E6, 0xFF1E1F22),
+    SAGE("Sage Green", 0xFF9AC7A5, 0xFF3E6B4C),
+    OCEAN("Ocean Blue", 0xFF8AB9D9, 0xFF2B6284),
+    TERRACOTTA("Terracotta", 0xFFE0A48C, 0xFF9C5138),
+    GRAPHITE("Graphite", 0xFFB0B7C3, 0xFF47505E),
+    CUSTOM("Custom", 0xFF9AC7A5, 0xFF3E6B4C);
+
+    companion object {
+        /**
+         * Safely maps legacy v1 enum names (VIOLET, CYAN, MINT, AMBER) to the
+         * redesigned restrained palette so upgrading users never lose preferences.
+         */
+        fun fromStoredName(raw: String?): AccentPreset {
+            return when (raw) {
+                "MONOCHROME" -> MONOCHROME
+                "SAGE", "MINT" -> SAGE
+                "OCEAN", "CYAN" -> OCEAN
+                "TERRACOTTA", "AMBER" -> TERRACOTTA
+                "GRAPHITE", "VIOLET" -> GRAPHITE
+                "CUSTOM" -> CUSTOM
+                else -> SAGE
+            }
+        }
+    }
 }
 
 /**
@@ -206,8 +235,11 @@ data class LazyScrollSettings(
     val sleepTimerNotifyEnabled: Boolean = true,
 
     // Appearance
-    val themeMode: ThemeMode = ThemeMode.DARK,
-    val accentPreset: AccentPreset = AccentPreset.VIOLET,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColorEnabled: Boolean = true,
+    val oledBlackEnabled: Boolean = false,
+    val accentPreset: AccentPreset = AccentPreset.SAGE,
+    val customAccentHue: Float = 145f,
     val reducedAnimations: Boolean = false,
 
     // Selected apps & overrides

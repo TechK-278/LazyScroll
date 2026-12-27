@@ -34,7 +34,10 @@ class MainActivity : ComponentActivity() {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             LazyScrollTheme(
                 themeMode = settings.themeMode,
-                accentPreset = settings.accentPreset
+                dynamicColorEnabled = settings.dynamicColorEnabled,
+                oledBlackEnabled = settings.oledBlackEnabled,
+                accentPreset = settings.accentPreset,
+                customAccentHue = settings.customAccentHue
             ) {
                 LazyScrollAppRoot(
                     viewModel = viewModel,
