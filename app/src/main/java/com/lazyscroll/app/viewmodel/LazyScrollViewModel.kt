@@ -362,8 +362,24 @@ class LazyScrollViewModel(application: Application) : AndroidViewModel(applicati
     // --- Theme, Privacy & Settings ---
 
     fun setThemeMode(mode: ThemeMode) = updateSettings { it.copy(themeMode = mode) }
+    fun setDynamicColorEnabled(enabled: Boolean) = updateSettings { it.copy(dynamicColorEnabled = enabled) }
+    fun setOledBlackEnabled(enabled: Boolean) = updateSettings { it.copy(oledBlackEnabled = enabled) }
     fun setAccentPreset(preset: AccentPreset) = updateSettings { it.copy(accentPreset = preset) }
+    fun setCustomAccentHue(hue: Float) = updateSettings { it.copy(customAccentHue = hue.coerceIn(0f, 360f)) }
     fun setReducedAnimations(enabled: Boolean) = updateSettings { it.copy(reducedAnimations = enabled) }
+
+    fun resetAppearancePreferences() {
+        updateSettings {
+            it.copy(
+                themeMode = ThemeMode.SYSTEM,
+                dynamicColorEnabled = true,
+                oledBlackEnabled = false,
+                accentPreset = AccentPreset.SAGE,
+                customAccentHue = 145f,
+                reducedAnimations = false
+            )
+        }
+    }
     fun setHapticFeedback(enabled: Boolean) = updateSettings { it.copy(hapticFeedbackEnabled = enabled) }
     fun setAnalyticsEnabled(enabled: Boolean) = updateSettings {
         it.copy(
