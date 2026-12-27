@@ -301,7 +301,7 @@ fun SettingsScreen(
                 HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
                 SettingsNavRow(
                     title = "View analytics",
-                    subtitle = "Aggregated daily & weekly counts",
+                    subtitle = "Anonymous daily & weekly counts",
                     icon = Icons.Rounded.BarChart,
                     onClick = onOpenAnalytics
                 )

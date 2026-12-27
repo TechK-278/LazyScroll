@@ -63,7 +63,7 @@ fun AnalyticsScreen(
     ) {
         ScreenTopBar(
             title = "Local Analytics",
-            subtitle = "Stored strictly on this device",
+            subtitle = "Anonymous daily totals · 30-day max retention",
             onBack = onBack
         )
 
@@ -77,7 +77,7 @@ fun AnalyticsScreen(
             SectionCard {
                 SettingsToggleRow(
                     title = "Record local usage stats",
-                    subtitle = "Only counts swipe totals per app & day — never content or keys",
+                    subtitle = "Opt-in anonymous daily swipe counts only — no app history, content, or keys",
                     checked = analyticsEnabled,
                     onCheckedChange = onToggleAnalytics
                 )
@@ -213,42 +213,6 @@ fun AnalyticsScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textSecondary
                             )
-                        }
-                    }
-                }
-
-                // Top enabled apps
-                if (analytics.topApps.isNotEmpty()) {
-                    SectionCard {
-                        Text("Most used apps", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            analytics.topApps.forEach { stat ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column {
-                                        Text(
-                                            text = FormatUtils.appLabelFromPackage(stat.packageName),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = colors.textPrimary
-                                        )
-                                        Text(
-                                            text = FormatUtils.formatDurationHuman(stat.activeDurationSec),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = colors.textSecondary
-                                        )
-                                    }
-                                    Text(
-                                        text = "${stat.totalSwipes} swipes",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.accent,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
                         }
                     }
                 }

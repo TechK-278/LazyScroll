@@ -312,7 +312,7 @@ class ScrollAccessibilityService : AccessibilityService() {
                     if (result == GestureEngine.ResultStatus.COMPLETED) {
                         performSubtleHaptic(settings.hapticFeedbackEnabled)
                         if (!inPlayground) {
-                            recordAnalytics(pkg, swipeUp, settings.analyticsEnabled)
+                            recordAnalytics(swipeUp, settings.analyticsEnabled)
                         }
                     }
                 }
@@ -428,12 +428,11 @@ class ScrollAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun recordAnalytics(pkg: String, swipeUp: Boolean, enabled: Boolean) {
+    private fun recordAnalytics(swipeUp: Boolean, enabled: Boolean) {
         if (!enabled) return
         val app = application as? LazyScrollApplication ?: return
         serviceScope.launch {
             app.container.analyticsRepository.recordSwipe(
-                packageName = pkg,
                 isSwipeUp = swipeUp,
                 analyticsEnabled = true
             )

@@ -1,18 +1,18 @@
 package com.lazyscroll.app.data.repository
 
 import com.lazyscroll.app.core.model.AnalyticsSummary
-import com.lazyscroll.app.core.model.AppUsageStat
 import com.lazyscroll.app.core.model.DailyCount
 import com.lazyscroll.app.core.utils.FormatUtils
 import com.lazyscroll.app.data.database.AnalyticsDao
-import com.lazyscroll.app.data.database.DailyAppUsageEntity
+import com.lazyscroll.app.data.database.DailyGlobalUsageEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.Calendar
 
 /**
- * Local-only analytics repository backed by Room.
- * Strictly opt-in (disabled by default) and enforces a 30-day maximum retention period.
+ * Anonymous, local-only analytics repository backed by Room.
+ * Strictly opt-in (explicit v1 consent required) and enforces a 30-day maximum retention period.
+ * Does NOT store application package names or per-event timestamps.
  */
 class AnalyticsRepository(private val dao: AnalyticsDao) {
 
@@ -21,19 +21,17 @@ class AnalyticsRepository(private val dao: AnalyticsDao) {
     }
 
     suspend fun recordSwipe(
-        packageName: String,
         isSwipeUp: Boolean,
         analyticsEnabled: Boolean,
         estimatedActiveSec: Long = 8L
     ) {
-        if (!analyticsEnabled || packageName.isBlank()) return
+        if (!analyticsEnabled) return
         purgeExpiredRecords()
         val today = FormatUtils.todayDateKey()
-        val existing = dao.getRow(today, packageName)
+        val existing = dao.getRow(today)
         val updated = if (existing == null) {
-            DailyAppUsageEntity(
+            DailyGlobalUsageEntity(
                 dateKey = today,
-                packageName = packageName,
                 swipeUpCount = if (isSwipeUp) 1 else 0,
                 swipeDownCount = if (isSwipeUp) 0 else 1,
                 activeDurationSec = estimatedActiveSec
@@ -50,6 +48,9 @@ class AnalyticsRepository(private val dao: AnalyticsDao) {
 
     /**
      * Automatically deletes daily analytics rows older than [retentionDays].
+     * Called on app startup and before each write. Because LazyScroll uses no background
+     * polling/WorkManager, records created before a >30-day inactive period are purged
+     * on the next app launch or swipe write.
      */
     suspend fun purgeExpiredRecords(
         retentionDays: Int = RETENTION_DAYS,
@@ -79,43 +80,31 @@ class AnalyticsRepository(private val dao: AnalyticsDao) {
         }
     }
 
-    private fun buildSummary(rows: List<DailyAppUsageEntity>): AnalyticsSummary {
+    private fun buildSummary(rows: List<DailyGlobalUsageEntity>): AnalyticsSummary {
         if (rows.isEmpty()) return AnalyticsSummary()
 
         val todayKey = FormatUtils.todayDateKey()
         val last7 = FormatUtils.lastNDays(7)
         val last7Keys = last7.map { it.first }.toSet()
 
-        val byDate = rows.groupBy { it.dateKey }
+        val byDate = rows.associateBy { it.dateKey }
         val dailySeries = last7.map { (dateKey, label) ->
-            val dayRows = byDate[dateKey].orEmpty()
+            val dayRow = byDate[dateKey]
             DailyCount(
                 dateKey = dateKey,
                 label = label,
-                swipeUpCount = dayRows.sumOf { it.swipeUpCount },
-                swipeDownCount = dayRows.sumOf { it.swipeDownCount }
+                swipeUpCount = dayRow?.swipeUpCount ?: 0,
+                swipeDownCount = dayRow?.swipeDownCount ?: 0
             )
         }
 
         val totalNext = rows.sumOf { it.swipeUpCount }
         val totalPrev = rows.sumOf { it.swipeDownCount }
-        val todayRows = byDate[todayKey].orEmpty()
-        val todayTotal = todayRows.sumOf { it.swipeUpCount + it.swipeDownCount }
+        val todayRow = byDate[todayKey]
+        val todayTotal = (todayRow?.swipeUpCount ?: 0) + (todayRow?.swipeDownCount ?: 0)
         val weeklyTotal = rows
             .filter { it.dateKey in last7Keys }
             .sumOf { it.swipeUpCount + it.swipeDownCount }
-
-        val topApps = rows
-            .groupBy { it.packageName }
-            .map { (pkg, pkgRows) ->
-                AppUsageStat(
-                    packageName = pkg,
-                    totalSwipes = pkgRows.sumOf { it.swipeUpCount + it.swipeDownCount },
-                    activeDurationSec = pkgRows.sumOf { it.activeDurationSec }
-                )
-            }
-            .sortedByDescending { it.totalSwipes }
-            .take(6)
 
         return AnalyticsSummary(
             totalSwipes = totalNext + totalPrev,
@@ -124,8 +113,7 @@ class AnalyticsRepository(private val dao: AnalyticsDao) {
             totalNextCount = totalNext,
             totalPreviousCount = totalPrev,
             totalActiveDurationSec = rows.sumOf { it.activeDurationSec },
-            dailySeries = dailySeries,
-            topApps = topApps
+            dailySeries = dailySeries
         )
     }
 }
