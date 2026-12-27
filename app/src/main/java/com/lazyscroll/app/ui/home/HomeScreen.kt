@@ -1,11 +1,7 @@
 package com.lazyscroll.app.ui.home
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -26,17 +22,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeDown
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,8 +47,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -65,9 +63,9 @@ import com.lazyscroll.app.core.model.LazyScrollSettings
 import com.lazyscroll.app.core.model.ServiceStatus
 import com.lazyscroll.app.core.utils.FormatUtils
 import com.lazyscroll.app.engine.TimerManager
-import com.lazyscroll.app.ui.components.IconBadge
 import com.lazyscroll.app.ui.components.SectionCard
 import com.lazyscroll.app.ui.components.StatusPill
+import com.lazyscroll.app.ui.theme.LazyScrollSpacing
 import com.lazyscroll.app.ui.theme.LazyScrollThemeTokens
 
 @Composable
@@ -85,7 +83,8 @@ fun HomeScreen(
     onOpenTimer: () -> Unit,
     onOpenAnalytics: () -> Unit,
     onOpenSettings: () -> Unit,
-    onToggleBedMode: (Boolean) -> Unit
+    onToggleBedMode: (Boolean) -> Unit,
+    onOpenAppearance: () -> Unit = onOpenSettings
 ) {
     val colors = LazyScrollThemeTokens.colors
     val haptic = LocalHapticFeedback.current
@@ -97,35 +96,42 @@ fun HomeScreen(
             .fillMaxSize()
             .background(colors.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = LazyScrollSpacing.ScreenHorizontal),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
-        // Header bar
+        // Minimal header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_lazyscroll_logo),
+                painter = painterResource(id = R.drawable.ic_lazyscroll_monochrome),
                 contentDescription = "LazyScroll logo",
-                tint = androidx.compose.ui.graphics.Color.Unspecified,
-                modifier = Modifier.size(36.dp)
+                tint = colors.primary,
+                modifier = Modifier.size(28.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "LazyScroll",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                    fontWeight = FontWeight.Bold
+            Text(
+                text = "LazyScroll",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onOpenAppearance,
+                modifier = Modifier.size(LazyScrollSpacing.MinTouchTarget)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Palette,
+                    contentDescription = "Appearance",
+                    tint = colors.textSecondary
                 )
-                StatusPill(status = status)
             }
             IconButton(
                 onClick = onOpenSettings,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(LazyScrollSpacing.MinTouchTarget)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
@@ -135,37 +141,37 @@ fun HomeScreen(
             }
         }
 
-        // Permission warning card when missing
+        // Honest permission / reconnect warning banner
         if (status == ServiceStatus.WAITING_FOR_PERMISSION || status == ServiceStatus.UNAVAILABLE) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(LazyScrollSpacing.RadiusMedium),
                 color = colors.warning.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.35f))
+                border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.30f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Rounded.WarningAmber,
                             contentDescription = null,
-                            tint = colors.warning
+                            tint = colors.warning,
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (status == ServiceStatus.WAITING_FOR_PERMISSION) {
                                 "Accessibility permission required"
                             } else {
-                                "Service is not connected"
+                                "Waiting for service reconnect"
                             },
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleSmall,
                             color = colors.textPrimary
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = if (status == ServiceStatus.WAITING_FOR_PERMISSION) {
-                            "LazyScroll needs Accessibility access to detect volume buttons and perform vertical swipes."
+                            "Grant Accessibility access so LazyScroll can turn volume presses into vertical swipes."
                         } else {
                             "Permission is enabled in Android Settings, but the service is waiting to reconnect (common after an update or restart). If it stays unavailable, toggle LazyScroll off and back on in Accessibility Settings."
                         },
@@ -175,35 +181,33 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(
                         onClick = onOpenPermissions,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(999.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.warning,
                             contentColor = colors.background
                         )
                     ) {
-                        Text("Set Up Permission", fontWeight = FontWeight.SemiBold)
+                        Text("Open Setup", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
         }
 
-        // Conflict notice if another key-filtering accessibility service is active
         if (conflictingServices.isNotEmpty()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = colors.surfaceElevated,
-                border = BorderStroke(1.dp, colors.divider)
+                shape = RoundedCornerShape(LazyScrollSpacing.RadiusSmall),
+                color = colors.surfaceContainer
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.WarningAmber,
                         contentDescription = null,
                         tint = colors.warning,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
@@ -215,14 +219,14 @@ fun HomeScreen(
             }
         }
 
-        // Center circular power button
+        // Calm central circular power control (no continuous pulsing glow)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
+                .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            MasterPowerButton(
+            PowerToggleControl(
                 active = isActive,
                 reducedAnimations = settings.reducedAnimations,
                 onClick = {
@@ -236,7 +240,10 @@ fun HomeScreen(
                     }
                 }
             )
-            Spacer(modifier = Modifier.height(16.dp))
+
+            Spacer(modifier = Modifier.height(18.dp))
+            StatusPill(status = status)
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = status.title,
                 style = MaterialTheme.typography.headlineSmall,
@@ -245,285 +252,254 @@ fun HomeScreen(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = if (timerState.isActive) {
-                    "Sleep timer active · ${FormatUtils.formatCountdown(timerState.remainingSeconds)} left"
-                } else {
-                    status.subtitle
+                text = when {
+                    timerState.isActive -> "Sleep timer · ${FormatUtils.formatCountdown(timerState.remainingSeconds)} left"
+                    isActive && selectedAppsCount > 0 -> "Active in $selectedAppsCount selected ${if (selectedAppsCount == 1) "app" else "apps"}"
+                    isActive -> "Select an app to start scrolling"
+                    else -> status.subtitle
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (timerState.isActive) colors.secondaryAccent else colors.textSecondary,
+                color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
         }
 
-        // Active mapping summary
-        val downSingle = settings.effectiveMappingFor(isVolumeDown = true, appRule = null).singlePress.shortLabel
-        val upSingle = settings.effectiveMappingFor(isVolumeDown = false, appRule = null).singlePress.shortLabel
-        SectionCard {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                MappingSummaryRow("Volume Down", downSingle)
-                MappingSummaryRow("Volume Up", upSingle)
-                MappingSummaryRow(
-                    "Hold Volume",
-                    if (settings.longPressEnabled) "Adjust media volume" else "Disabled"
-                )
-            }
-        }
-
-        // Quick action 2x2 grid
+        // Quick Controls 2x2 tonal grid
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            QuickActionCard(
+            QuickTile(
                 title = "Manage Apps",
                 subtitle = "$selectedAppsCount selected",
                 icon = Icons.Rounded.Apps,
+                active = false,
                 modifier = Modifier.weight(1f),
                 onClick = onOpenApps
             )
-            QuickActionCard(
-                title = "Button Controls",
-                subtitle = if (settings.reverseDirection) "Reversed" else "Default",
-                icon = Icons.Rounded.Tune,
-                modifier = Modifier.weight(1f),
-                onClick = onOpenControls
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            QuickActionCard(
-                title = "Test Gestures",
-                subtitle = "12-page feed",
-                icon = Icons.Rounded.SwipeVertical,
-                modifier = Modifier.weight(1f),
-                onClick = onOpenPlayground
-            )
-            QuickActionCard(
+            QuickTile(
                 title = "Sleep Timer",
                 subtitle = if (timerState.isActive) FormatUtils.formatCountdown(timerState.remainingSeconds) else "Auto-pause",
                 icon = Icons.Rounded.Timer,
+                active = timerState.isActive,
                 modifier = Modifier.weight(1f),
                 onClick = onOpenTimer
             )
         }
 
-        // Bed Mode quick toggle card
-        SectionCard(onClick = { onToggleBedMode(!settings.bedModeEnabled) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(
-                    icon = Icons.Rounded.Bedtime,
-                    tint = if (settings.bedModeEnabled) colors.secondaryAccent else colors.accent
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Bed Mode",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = if (settings.bedModeEnabled) {
-                            "On · Dark, gentle swipes, reduced motion"
-                        } else {
-                            "Calm nighttime preset for comfortable scrolling"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary
-                    )
-                }
-                Text(
-                    text = if (settings.bedModeEnabled) "ON" else "OFF",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (settings.bedModeEnabled) colors.secondaryAccent else colors.textSecondary
-                )
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            QuickTile(
+                title = "Test Gestures",
+                subtitle = "12-page feed",
+                icon = Icons.Rounded.SwipeVertical,
+                active = false,
+                modifier = Modifier.weight(1f),
+                onClick = onOpenPlayground
+            )
+            QuickTile(
+                title = "Bed Mode",
+                subtitle = if (settings.bedModeEnabled) "On · calm speed" else "Night preset",
+                icon = Icons.Rounded.Bedtime,
+                active = settings.bedModeEnabled,
+                modifier = Modifier.weight(1f),
+                onClick = { onToggleBedMode(!settings.bedModeEnabled) }
+            )
         }
 
-        // Daily summary when analytics are enabled
+        // Clean Volume Button Guide
+        val downSingle = settings.effectiveMappingFor(isVolumeDown = true, appRule = null).singlePress.shortLabel
+        val upSingle = settings.effectiveMappingFor(isVolumeDown = false, appRule = null).singlePress.shortLabel
+        SectionCard(onClick = onOpenControls) {
+            Text(
+                text = "Volume button guide",
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.textSecondary
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            GuideRow(Icons.AutoMirrored.Rounded.VolumeDown, "Volume Down", downSingle)
+            HorizontalDivider(color = colors.outline.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 8.dp))
+            GuideRow(Icons.AutoMirrored.Rounded.VolumeUp, "Volume Up", upSingle)
+            HorizontalDivider(color = colors.outline.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 8.dp))
+            GuideRow(
+                Icons.Rounded.TouchApp,
+                "Long press",
+                if (settings.longPressEnabled) "Adjust volume" else "Disabled"
+            )
+        }
+
+        // Optional compact analytics card shown ONLY when opt-in analytics is enabled
         if (settings.analyticsEnabled) {
             SectionCard(onClick = onOpenAnalytics) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconBadge(icon = Icons.Rounded.BarChart, tint = colors.secondaryAccent)
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.BarChart,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Today's summary",
-                        style = MaterialTheme.typography.titleMedium,
+                        text = "Today's activity",
+                        style = MaterialTheme.typography.titleSmall,
                         color = colors.textPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "View all",
+                        text = "Details",
                         style = MaterialTheme.typography.labelMedium,
-                        color = colors.accent
+                        color = colors.primary
                     )
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    StatColumn("Swipes today", analytics.todaySwipes.toString())
-                    StatColumn("Active time", FormatUtils.formatDurationHuman(analytics.totalActiveDurationSec))
-                    StatColumn("Selected apps", selectedAppsCount.toString())
+                    CompactStat("Swipes today", analytics.todaySwipes.toString())
+                    CompactStat("Active time", FormatUtils.formatDurationHuman(analytics.totalActiveDurationSec))
+                    CompactStat("Apps", selectedAppsCount.toString())
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
 @Composable
-private fun MasterPowerButton(
+private fun PowerToggleControl(
     active: Boolean,
     reducedAnimations: Boolean,
     onClick: () -> Unit
 ) {
     val colors = LazyScrollThemeTokens.colors
-    val pulseScale = if (active && !reducedAnimations) {
-        val transition = rememberInfiniteTransition(label = "power_pulse")
-        val s by transition.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 1.06f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1600, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "ring_scale"
-        )
-        s
-    } else {
-        1.0f
-    }
+    val duration = if (reducedAnimations) 0 else 220
 
-    val ringColor by animateColorAsState(
-        targetValue = if (active) colors.accent else colors.divider,
-        label = "ring_color"
+    val fillColor by animateColorAsState(
+        targetValue = if (active) colors.primary else colors.surface,
+        animationSpec = tween(duration),
+        label = "power_fill"
     )
     val iconColor by animateColorAsState(
-        targetValue = if (active) colors.background else colors.textSecondary,
-        label = "icon_color"
+        targetValue = if (active) colors.onPrimary else colors.textSecondary,
+        animationSpec = tween(duration),
+        label = "power_icon"
+    )
+    val ringColor by animateColorAsState(
+        targetValue = if (active) colors.primaryContainer else colors.outline,
+        animationSpec = tween(duration),
+        label = "power_ring"
+    )
+    val ringWidth by animateDpAsState(
+        targetValue = if (active) 8.dp else 1.5.dp,
+        animationSpec = tween(duration),
+        label = "power_ring_width"
     )
 
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier.size(164.dp)
+    Surface(
+        modifier = Modifier
+            .size(138.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Switch, onClick = onClick)
+            .semantics {
+                contentDescription = if (active) "Turn LazyScroll off" else "Turn LazyScroll on"
+            },
+        shape = CircleShape,
+        color = fillColor,
+        border = BorderStroke(ringWidth, ringColor)
     ) {
-        // Outer glow ring
-        Box(
-            modifier = Modifier
-                .size(156.dp)
-                .scale(pulseScale)
-                .clip(CircleShape)
-                .background(
-                    if (active) {
-                        Brush.radialGradient(
-                            colors = listOf(
-                                colors.accent.copy(alpha = 0.28f),
-                                colors.accent.copy(alpha = 0.04f)
-                            )
-                        )
-                    } else {
-                        Brush.radialGradient(
-                            colors = listOf(
-                                colors.surfaceElevated.copy(alpha = 0.5f),
-                                colors.background
-                            )
-                        )
-                    }
-                )
-        )
-
-        // Interactive button surface
-        Surface(
-            modifier = Modifier
-                .size(122.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Switch, onClick = onClick)
-                .semantics {
-                    contentDescription = if (active) "Turn LazyScroll off" else "Turn LazyScroll on"
-                },
-            shape = CircleShape,
-            color = if (active) colors.accent else colors.surface,
-            border = BorderStroke(2.5.dp, ringColor)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.PowerSettingsNew,
-                    contentDescription = null,
-                    tint = iconColor,
-                    modifier = Modifier.size(48.dp)
-                )
-            }
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Rounded.PowerSettingsNew,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(48.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun MappingSummaryRow(label: String, action: String) {
+private fun QuickTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val colors = LazyScrollThemeTokens.colors
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(LazyScrollSpacing.RadiusMedium))
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(LazyScrollSpacing.RadiusMedium),
+        color = if (active) colors.primaryContainer else colors.surface
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (active) colors.onPrimaryContainer else colors.primary,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (active) colors.onPrimaryContainer else colors.textPrimary
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (active) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.textSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun GuideRow(icon: ImageVector, label: String, action: String) {
     val colors = LazyScrollThemeTokens.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.textSecondary,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSecondary
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.textPrimary,
+            modifier = Modifier.weight(1f)
         )
         Text(
-            text = "→  $action",
+            text = action,
             style = MaterialTheme.typography.bodyMedium,
-            color = colors.textPrimary,
+            color = colors.textSecondary,
             fontWeight = FontWeight.Medium
         )
     }
 }
 
 @Composable
-private fun QuickActionCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val colors = LazyScrollThemeTokens.colors
-    SectionCard(modifier = modifier, onClick = onClick) {
-        IconBadge(icon = icon, tint = colors.accent)
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.textPrimary
-        )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textSecondary
-        )
-    }
-}
-
-@Composable
-private fun StatColumn(label: String, value: String) {
+private fun CompactStat(label: String, value: String) {
     val colors = LazyScrollThemeTokens.colors
     Column {
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = colors.textPrimary
         )
         Text(
