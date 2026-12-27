@@ -57,6 +57,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lazyscroll.app.core.model.LazyScrollSettings
 import com.lazyscroll.app.ui.components.ScreenTopBar
@@ -97,6 +99,7 @@ fun HeadGestureScreen(
     var faceDetected by remember { mutableStateOf(false) }
     var demoCardIndex by remember { mutableIntStateOf(1) }
     var lastTriggerLabel by remember { mutableStateOf("Waiting for head tilt") }
+    var activeCameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
 
     val latestSensitivity by rememberUpdatedState(settings.headGestureSensitivity)
     val latestCooldown by rememberUpdatedState(settings.headGestureCooldownMs)
@@ -131,9 +134,18 @@ fun HeadGestureScreen(
         if (granted) sessionRunning = true
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                sessionRunning = false
+                runCatching { activeCameraProvider?.unbindAll() }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             sessionRunning = false
+            runCatching { activeCameraProvider?.unbindAll() }
             analyzer.close()
         }
     }
@@ -186,12 +198,20 @@ fun HeadGestureScreen(
                             .clip(RoundedCornerShape(14.dp))
                     ) {
                         val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+                        DisposableEffect(cameraExecutor) {
+                            onDispose {
+                                runCatching { activeCameraProvider?.unbindAll() }
+                                cameraExecutor.shutdownNow()
+                            }
+                        }
                         AndroidView(
                             factory = { ctx ->
                                 val previewView = PreviewView(ctx)
                                 val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
                                 cameraProviderFuture.addListener({
+                                    if (!sessionRunning) return@addListener
                                     val cameraProvider = cameraProviderFuture.get()
+                                    activeCameraProvider = cameraProvider
                                     val preview = Preview.Builder().build().also {
                                         it.surfaceProvider = previewView.surfaceProvider
                                     }

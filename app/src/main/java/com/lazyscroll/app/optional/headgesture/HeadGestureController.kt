@@ -33,6 +33,9 @@ class HeadGestureAnalyzer(
             .build()
     )
 
+    @Volatile
+    private var isClosed: Boolean = false
+
     private var neutralOffsetDeg: Float = 0f
     private var lastAngleDeg: Float = 0f
     private var lastTriggerMs: Long = 0L
@@ -44,13 +47,17 @@ class HeadGestureAnalyzer(
     }
 
     fun close() {
+        isClosed = true
+        neutralOffsetDeg = 0f
+        lastAngleDeg = 0f
+        waitingForNeutral = false
         runCatching { detector.close() }
     }
 
     @OptIn(ExperimentalGetImage::class)
     override fun analyze(imageProxy: ImageProxy) {
         val mediaImage = imageProxy.image
-        if (mediaImage == null) {
+        if (isClosed || mediaImage == null) {
             imageProxy.close()
             return
         }
