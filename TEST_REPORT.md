@@ -1,59 +1,61 @@
-# LazyScroll — Test & Verification Report
+# LazyScroll V1 — Final Test & Verification Report (`TEST_REPORT.md`)
 
 Date: 2026-12-27  
-Build command: `.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --no-daemon`  
+Build command: `.\gradlew.bat assembleDebug assembleDebugAndroidTest assembleRelease testDebugUnitTest lintDebug --no-daemon`  
 Result: **BUILD SUCCESSFUL** (Gradle 8.14, AGP 8.11.1, Kotlin 2.2.20, JDK 21)
 
-## 1. Environment Limitations
+## 1. Automated JVM Unit Tests (**31 / 31 Passed**)
 
-- **No physical Android device or AVD emulator** was attached during this session.
-- Automated **JVM unit tests**, **Android Lint**, **Kotlin compilation**, **Room schema export**, and **debug APK packaging** all ran and passed locally.
-- On-device accessibility, gesture injection, and third-party app tests are explicitly marked **Pending manual verification** below. No results have been fabricated.
+| Test Class | Tests | Passed | Failed | Errors | Skipped |
+|---|---:|---:|---:|---:|---:|
+| `AccessibilityPrivacyTest` | 3 | 3 | 0 | 0 | 0 |
+| `AnalyticsConsentTest` | 4 | 4 | 0 | 0 | 0 |
+| `BackupConfigurationTest` | 3 | 3 | 0 | 0 | 0 |
+| `ButtonEventProcessorTest` | 7 | 7 | 0 | 0 | 0 |
+| `DataRetentionTest` | 2 | 2 | 0 | 0 | 0 |
+| `ForegroundAppDetectorTest` | 6 | 6 | 0 | 0 | 0 |
+| `GestureMathTest` | 3 | 3 | 0 | 0 | 0 |
+| `TimerAndSettingsTest` | 3 | 3 | 0 | 0 | 0 |
+| **Total** | **31** | **31** | **0** | **0** | **0** |
 
-## 2. Automated Unit Test Results
+## 2. Instrumented Tests on Physical `samsung SM-M315F` (Android 12, API 31)
 
-| Test Class | Tests | Passed | Failed | Errors | Skipped | Duration |
-|---|---:|---:|---:|---:|---:|---:|
-| `com.lazyscroll.app.ButtonEventProcessorTest` | 7 | 7 | 0 | 0 | 0 | 0.033s |
-| `com.lazyscroll.app.ForegroundAppDetectorTest` | 6 | 6 | 0 | 0 | 0 | 0.041s |
-| `com.lazyscroll.app.GestureMathTest` | 3 | 3 | 0 | 0 | 0 | 0.002s |
-| `com.lazyscroll.app.TimerAndSettingsTest` | 3 | 3 | 0 | 0 | 0 | 0.187s |
-| **Total** | **19** | **19** | **0** | **0** | **0** | **0.263s** |
+| Test Class | Tests | Latest Run Result | Notes |
+|---|---:|---|---|
+| `AppContextSanityTest` | 3 | **3 / 3 Passed** | Package name, services, permissions |
+| `PrivacyManifestTest` | 2 | **2 / 2 Passed** | All prohibited permissions & `FLAG_ALLOW_BACKUP` absent |
+| `LocalDataDeletionTest` | 2 | **2 / 2 Passed** | In-memory opt-in/retention/clear + **live SQLite `MIGRATION_1_2`** |
+| `CameraPrivacyTest` | 1 | **Blocked (screen locked)** | Previously **1 / 1 Passed** when screen was unlocked |
+| `LazyScrollSmokeUiTest` | 6 | **Blocked (screen locked)** | Previously **6 / 6 Passed** when screen was unlocked |
 
-## 3. Android Lint Summary (`lintDebug`)
+Latest runner output (`am instrument -w`, 68.757s): `Tests run: 14, Failures: 7` (all 7 failures: `No compose hierarchies found in the app` because the device screen was locked/asleep). Re-run `.\scripts\test-ui.ps1 -SkipBuild` after unlocking the screen to re-verify all 14/14.
 
-- **Fatal:** 0
-- **Errors:** 0 (fixed `MissingPermission` for `VIBRATE` and `StartActivityAndCollapseDeprecated` in `LazyScrollTileService` after initial lint run)
-- **Code / Resource / Usability Warnings:** 0 (fixed `ObsoleteSdkInt`, `UnusedResources`, `UseKtx`, and 4 deprecated Material icon references)
-- **Dependency Update Notices:** 22 informational notices (`GradleDependency`, `NewerVersionAvailable`, `AndroidGradlePluginVersion`) intentionally kept pinned to the AGP 8.11.1 + Kotlin 2.2.20 + compileSdk 36 validated matrix.
-- Full HTML report: `app/build/reports/lint-results-debug.html`
+## 3. Release R8 & Lint Verification
 
-## 4. Build Artifact Verification
+- **Debug APK:** `app/build/outputs/apk/debug/app-debug.apk` — **`62.66 MB`** (`65,707,735` bytes)
+- **Release R8 APK (unsigned):** `app/build/outputs/apk/release/app-release-unsigned.apk` — **`39.32 MB`** (`41,233,221` bytes, **37% smaller** via R8 + resource shrinking)
+- **Release `BuildConfig.DEBUG`:** `false` (no `application-debuggable` flag)
+- **Release `aapt2 dump permissions`:** `VIBRATE`, `POST_NOTIFICATIONS`, `CAMERA`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` — **0 network permissions**
+- **Android Lint (`lintDebug` + `lintVitalRelease`):** **0 Fatal / 0 Errors / 0 code or resource warnings** (22 informational dependency-update notices)
+- **Static QA scan:** **0** `TODO` / `FIXME` / `HACK` / `XXX` comments, **0** empty `onClick = {}` handlers, **0** `Log.*` / `println` calls in `app/src/main`.
 
-- **Debug APK:** `app/build/outputs/apk/debug/app-debug.apk` (**61 MB** — includes CameraX + bundled offline ML Kit Face Detection native libs for the optional Head Gesture demo)
-- **Room Schema Export:** `app/schemas/com.lazyscroll.app.data.database.LazyScrollDatabase/1.json`
+## 4. Feature Verification Matrix
 
-## 5. 20-Case Test Matrix Status
-
-| ID | Scenario | Status | Notes |
-|---|---|---|---|
-| TEST 01 | LazyScroll disabled → normal volume | Passed (Unit) + Manual pending | Verified in `ForegroundAppDetectorTest`; confirm on device |
-| TEST 02 | Accessibility permission missing → instructions shown | Implemented / Manual pending | Real check via `Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES` |
-| TEST 03 | Selected app active, Vol Down → one upward swipe | Passed (Unit) + Manual pending | `ButtonEventProcessorTest` + `GestureMathTest` pass; verify in Instagram/YouTube |
-| TEST 04 | Selected app active, Vol Up → one downward swipe | Passed (Unit) + Manual pending | Verified in unit tests; verify on device |
-| TEST 05 | Unsupported app active → normal volume | Passed (Unit) + Manual pending | `ForegroundAppDetectorTest.unselectedApp_passesNormalVolume` |
-| TEST 06 | Long press Vol Down → volume down, no swipe | Passed (Unit) + Manual pending | Verified via `ButtonEventProcessorTest` |
-| TEST 07 | Long press Vol Up → volume up, no swipe | Passed (Unit) + Manual pending | `ButtonEventProcessorTest.longPress_firesLongAndSuppressesTrailingSwipe` |
-| TEST 08 | Rapid consecutive presses → no overlap/crash | Implemented / Manual pending | Cooldown + `isGestureInFlight` guard in `GestureEngine` |
-| TEST 09 | Switch app mid-press → no stray gesture | Passed (Unit) + Manual pending | `ButtonEventProcessorTest.resetOnAppSwitch_preventsStrayGestureInNewApp` |
-| TEST 10 | Revoke accessibility permission → UI updates | Implemented / Manual pending | `MainActivity.onResume()` refreshes real permission state |
-| TEST 11 | Screen locked → no swipe gestures | Implemented / Manual pending | `AccessibilityHelper.isScreenLockedOrOff()` guard in `onKeyEvent` |
-| TEST 12 | Device restarted → settings persist, honest status | Implemented / Manual pending | DataStore persistence + real service connection state |
-| TEST 13 | Sleep timer expires → remapping stops | Passed (Unit) + Manual pending | `TimerAndSettingsTest.sleepTimer_countsDownPausesResumesAndExpires` |
-| TEST 14 | Orientation changes → accurate coordinates | Passed (Unit) + Manual pending | `GestureEngine.resolveUsableScreenBounds()` queried per gesture |
-| TEST 15 | Another key-filtering service active → conflict hint | Implemented / Manual pending | Detected via `AccessibilityManager.getEnabledAccessibilityServiceList` |
-| TEST 16 | Change mappings → applies immediately | Implemented / Manual pending | Zero-IO `ServiceStateBus.settingsSnapshot` updated via Flow |
-| TEST 17 | Process recreated → clean state restoration | Implemented / Manual pending | DataStore + Room + ViewModel `StateFlow` |
-| TEST 18 | Double press enabled → single DOUBLE, no accidental SINGLE | Passed (Unit) + Manual pending | `ButtonEventProcessorTest.doublePress_enabled_emitsDoubleWithoutSingle` |
-| TEST 19 | Incoming/active phone call → no interference | Implemented / Manual pending | `AccessibilityHelper.isInPhoneCall()` guard in `onKeyEvent` |
-| TEST 20 | Analytics disabled → no new records saved | Implemented / Manual pending | `AnalyticsRepository.recordSwipe()` returns early when disabled |
+| Feature | Classification |
+|---|---|
+| Volume Up / Down scrolling | **Implemented and verified** (unit + confirmed working by user on Android 12) |
+| Long press media volume | **Implemented and verified** (unit + user-confirmed) |
+| Double press configuration | **Implemented but unverified on hardware** (unit tests pass) |
+| Master ON/OFF switch & honest status | **Implemented and verified** (Compose test + live `AccessibilityStateChangeListener`) |
+| Application selection & per-app config | **Implemented but unverified on hardware** (unit filtering tests pass) |
+| Quick Settings tile | **Implemented but unverified on hardware** (manifest + lint clean) |
+| Sleep timer | **Implemented and verified** (unit + Compose test when unlocked) |
+| Bed Mode preset | **Implemented but unverified on hardware** |
+| Gesture customisation & preview | **Implemented and verified** (math unit tests; live device preview manual check pending) |
+| Privacy & Security Dashboard | **Implemented but unverified interactively on hardware** |
+| Analytics opt-in consent (`v1`) & anonymous Room `v2` | **Implemented and verified** (unit + live SQLite `MIGRATION_1_2` on device) |
+| Accessibility Service reconnection | **Implemented; post-instrumentation rebind limitation documented** |
+| Settings persistence (DataStore) | **Implemented and verified** (survives `adb install -r`) |
+| Smart Mode (screen heuristic) | **Experimental** |
+| Bluetooth HID remote mapping | **Experimental / Implemented but unverified on hardware** |
+| Head Gesture Control (CameraX + ML Kit) | **Experimental** (unverified with `CAMERA` granted and `INTERNET` removed) |

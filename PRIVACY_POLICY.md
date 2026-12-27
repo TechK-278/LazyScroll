@@ -29,9 +29,9 @@ The standard LazyScroll APK blocks `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_W
 
 - **Preferences (`SettingsDataStore`):** Button mappings, gesture settings, theme, selected app package names, optional remote key codes, and consent flags.
 - **Optional Local Analytics (`LazyScrollDatabase` / Room):**
-  - **Disabled by default** (explicit opt-in toggle in Settings / Analytics).
-  - Stores only aggregated daily counts per app package (`swipeUpCount`, `swipeDownCount`, estimated active duration). Never records watched videos, event timestamps, or screen contents.
-  - **Automatic 30-day retention:** Records older than 30 days are automatically deleted.
+  - **Disabled by default** (requires explicit opt-in consent via `analytics_consent_version = 1`; legacy installs that never explicitly opted in reset safely to off).
+  - Stores only **anonymous global** daily totals (`dateKey`, `swipeUpCount`, `swipeDownCount`, estimated active duration). **No application package names**, watched videos, event timestamps, or screen contents are stored.
+  - **Automatic 30-day retention:** Records older than 30 days are automatically deleted on app startup and before each new write. Because LazyScroll runs no background polling/WorkManager, records created before an inactive period longer than 30 days remain locally until the next app launch or swipe write.
   - Turning analytics off immediately stops recording new counts.
 - **Backups:** Android cloud backup and device-transfer backups are disabled (`android:allowBackup="false"`, `backup_rules.xml`, and `data_extraction_rules.xml`).
 

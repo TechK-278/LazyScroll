@@ -33,7 +33,7 @@ Watching short-form vertical videos while lying in bed or holding your phone one
   - **Sleep Timer** with circular countdown, Pause/Resume/Cancel, and optional expiry notification
   - **Bed Mode** calm nighttime preset
   - **Quick Settings Tile** (`LazyScrollTileService`) for one-tap enable/pause
-  - **Local Analytics** powered by Room (7-day chart, Next vs Previous breakdown, top apps, clear/disable anytime)
+  - **Local Analytics** powered by Room (opt-in only, disabled by default, anonymous global daily counts — **no `packageName` stored**, 30-day automatic retention purge on startup and writes, clear/disable anytime)
 - **Optional Advanced Features (Isolated)**
   - **Bluetooth Remote / External HID Key Mapping** with button-learning interface (no extra Bluetooth permission needed)
   - **Head Gesture Control (Experimental)** on-device CameraX + ML Kit Face Detection in-app demo & calibration (frames never stored or uploaded)
@@ -84,16 +84,25 @@ See [SETUP_WINDOWS.md](SETUP_WINDOWS.md) for step-by-step installation on Window
 4. *(Android 13+ sideload tip)* If greyed out as *Restricted setting*, open Android **App Info → LazyScroll → ⋮ → Allow restricted settings**, then return to Accessibility Settings.
 5. Return to LazyScroll — status automatically refreshes.
 
+- **Privacy rules:** Zero network permissions (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_NETWORK_STATE` blocked via `tools:node="remove"`), `android:allowBackup="false"`, and `canRetrieveWindowContent="false"`. See [PRIVACY_RULES.md](PRIVACY_RULES.md) and [PRIVACY_AUDIT.md](PRIVACY_AUDIT.md).
+- **Retention timing note:** Because LazyScroll uses zero background polling/WorkManager, expired analytics rows (>30 days) are purged automatically on the next app launch or swipe write — rows created before a >30-day inactive period remain locally until then.
+
 ## Documentation Index
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — Component design, data flow, button state machine & Mermaid diagrams
 - [SETUP_WINDOWS.md](SETUP_WINDOWS.md) — Windows environment, USB debugging & physical device testing
 - [PRIVACY_POLICY.md](PRIVACY_POLICY.md) — Offline-first privacy disclosures
+- [PRIVACY_RULES.md](PRIVACY_RULES.md) — Permanent mandatory privacy rules
+- [SECURITY.md](SECURITY.md) — Threat model & release hardening notes
+- [PRIVACY_AUDIT.md](PRIVACY_AUDIT.md) — Detailed audit findings & verification matrix
+- [FINAL_RELEASE_CHECKLIST.md](FINAL_RELEASE_CHECKLIST.md) — Personal use, beta, and Play Store checklists
+- [CHANGELOG.md](CHANGELOG.md) — Release notes for V1.0.0
 - [PLAY_STORE_GUIDE.md](PLAY_STORE_GUIDE.md) — Listing copy, Accessibility API notes & release signing instructions
 - [TEST_REPORT.md](TEST_REPORT.md) — Actual automated test results & 20-case verification checklist
 - [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) — Phase-by-phase tracking
 - [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — Original plan & technical decisions
 - [CONTINUE.md](CONTINUE.md) — Instructions for resuming development in another session
+- [AGENTS.md](AGENTS.md) / [CONTRIBUTING.md](CONTRIBUTING.md) — Permanent Git & privacy workflow rules
 
 ## Known Limitations
 
