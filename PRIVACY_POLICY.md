@@ -3,40 +3,50 @@
 **Effective Date:** December 27, 2026  
 **Application:** LazyScroll (`com.lazyscroll.app`)
 
-## Summary
+> Note: This document accurately describes LazyScroll's implemented technical behavior as audited in `PRIVACY_AUDIT.md`. It is not legal advice and does not guarantee Google Play or regulatory approval.
 
-LazyScroll is designed to work **100% offline** on your Android device. It does **not** include the `INTERNET` permission, does **not** collect personal data, and does **not** communicate with any external server.
+## 1. Offline-First Architecture
 
-## 1. Permissions Used & Why
+The standard LazyScroll APK blocks `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, and `CHANGE_NETWORK_STATE` at manifest merge time (`tools:node="remove"`). LazyScroll has no backend server, no account system, no advertising SDK, and no Firebase Analytics or Crashlytics.
 
-| Permission | Required? | Purpose |
+## 2. Permissions
+
+| Permission | Type | Purpose |
 |---|---|---|
-| `BIND_ACCESSIBILITY_SERVICE` | Yes (Core) | Detects physical Volume Up/Down presses (and optional user-mapped remote keys) and dispatches vertical swipe gestures in user-selected apps. |
-| `VIBRATE` | Normal (Install-time) | Optional subtle haptic feedback when a swipe gesture completes. |
-| `POST_NOTIFICATIONS` | Optional | Shows a local notification when the Sleep Timer expires (Android 13+). |
-| `CAMERA` | Optional | Used **only** inside the experimental in-app Head Gesture Control demo when explicitly started by the user. |
+| `BIND_ACCESSIBILITY_SERVICE` | Core (System-granted by user) | Detects configured Volume Up/Down presses (and optional user-mapped HID remote keys) and dispatches vertical swipe gestures in user-selected apps. |
+| `VIBRATE` | Normal (Install-time) | Optional subtle haptic feedback when a swipe completes. |
+| `POST_NOTIFICATIONS` | Optional (Android 13+ runtime) | Optional notification when the Sleep Timer expires. |
+| `CAMERA` | Optional (Runtime, denied by default) | Used **only** if you explicitly open and start the experimental foreground Head Gesture Control demo. |
 
-LazyScroll intentionally **does not request**: `INTERNET`, `READ_CONTACTS`, `LOCATION`, `RECORD_AUDIO`, `QUERY_ALL_PACKAGES`, or Bluetooth runtime permissions.
+## 3. Accessibility Service Handling
 
-## 2. Accessibility Service Data Processing
+- `android:canRetrieveWindowContent="false"`.
+- LazyScroll does **not** read screen text, messages, passwords, node trees, or capture screenshots.
+- Only the active window's `packageName` (and `className` when experimental Smart Mode is enabled) is evaluated transiently in memory.
+- Unrelated key events and unsupported apps pass through to normal Android volume behavior.
 
-- `canRetrieveWindowContent` is set to **`false`**.
-- LazyScroll **cannot** and **does not** read screen text, passwords, messages, URLs, or media content.
-- Only the active window's package name (and class name when experimental Smart Mode is enabled) is checked in memory to decide whether remapping should apply.
-- Raw key press events are never logged or persisted.
+## 4. Local Storage, Retention & Backups
 
-## 3. Data Stored Locally
+- **Preferences (`SettingsDataStore`):** Button mappings, gesture settings, theme, selected app package names, optional remote key codes, and consent flags.
+- **Optional Local Analytics (`LazyScrollDatabase` / Room):**
+  - **Disabled by default** (explicit opt-in toggle in Settings / Analytics).
+  - Stores only aggregated daily counts per app package (`swipeUpCount`, `swipeDownCount`, estimated active duration). Never records watched videos, event timestamps, or screen contents.
+  - **Automatic 30-day retention:** Records older than 30 days are automatically deleted.
+  - Turning analytics off immediately stops recording new counts.
+- **Backups:** Android cloud backup and device-transfer backups are disabled (`android:allowBackup="false"`, `backup_rules.xml`, and `data_extraction_rules.xml`).
 
-- **Preferences (DataStore):** Button mappings, gesture sliders, theme, selected app rules, sleep timer notification toggle, and optional Bluetooth key codes.
-- **Local Analytics (Room DB, optional):** Aggregated daily swipe counts and estimated active duration per app package. You can disable analytics or clear it anytime.
-- **Head Gesture Camera Frames:** Processed strictly in memory via on-device ML Kit Face Detection and immediately closed — never recorded, stored, or transmitted.
+## 5. Optional Head Gesture Control
 
-## 4. Data Sharing & Retention
+Camera access is never required for volume button scrolling. When explicitly started inside the demo screen, frames are processed in memory via bundled on-device ML Kit Face Detection (`16.1.7`) and immediately closed — never recorded, saved, uploaded, or used for facial recognition. Camera resources stop when you tap Stop, background the app, or leave the screen.
 
-Because LazyScroll operates completely offline with no backend or third-party SDKs:
-- **Zero data is shared** with third parties.
-- Data remains only on your device until you clear it in **Settings → Privacy → Clear all local data** or uninstall the app.
+*Transitive SDK transparency note:* Bundled ML Kit transitively includes Google's `datatransport` component entries in the merged manifest; outbound network permissions are explicitly removed from the APK, though full SDK behavior without an isolated non-ML flavor should be considered when evaluating risk (see `PRIVACY_AUDIT.md`).
 
-## 5. User Control
+## 6. Deleting Your Data & Withdrawing Consent
 
-You can disable LazyScroll instantly via the Home power button, Quick Settings tile, or Android Accessibility Settings.
+Inside **Settings → Privacy & Security Dashboard**, you can:
+- Disable LazyScroll immediately
+- Disable optional analytics
+- Clear analytics data only
+- Reset application preferences
+- Delete all local application data
+- Open Permission Management to revoke Accessibility access
