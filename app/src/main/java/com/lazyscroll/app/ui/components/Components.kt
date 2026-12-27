@@ -205,12 +205,12 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
 @Composable
 fun SettingsToggleRow(
     title: String,
-    subtitle: String? = null,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
     icon: ImageVector? = null,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier
+    enabled: Boolean = true
 ) {
     val colors = LazyScrollThemeTokens.colors
     Row(
@@ -264,12 +264,12 @@ fun SettingsToggleRow(
 @Composable
 fun SettingsNavRow(
     title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
     iconTint: Color? = null,
-    trailingText: String? = null,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    trailingText: String? = null
 ) {
     val colors = LazyScrollThemeTokens.colors
     Row(
