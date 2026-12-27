@@ -1,0 +1,37 @@
+# Gradle / Android build outputs
+*.iml
+.gradle/
+/local.properties
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Packaged Android binaries
+*.apk
+*.aab
+
+# Machine-specific IDE configuration & OS junk
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+
+# Signing credentials, environment variables & secrets (NEVER commit)
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+
+# Personal device identifiers & local test overrides
+local-devices.properties
+*.device
+
+# Logs & temporary files
+*.log
+*.tmp
+*.temp
+hs_err_pid*
