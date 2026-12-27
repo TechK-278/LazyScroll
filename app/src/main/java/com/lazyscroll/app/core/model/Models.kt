@@ -202,6 +202,7 @@ data class LazyScrollSettings(
     // Feedback & privacy
     val hapticFeedbackEnabled: Boolean = true,
     val analyticsEnabled: Boolean = false,
+    val analyticsConsentVersion: Int = 0,
     val sleepTimerNotifyEnabled: Boolean = true,
 
     // Appearance
@@ -246,6 +247,19 @@ data class LazyScrollSettings(
             longPress = if (longPressEnabled) base.longPress else ButtonAction.NONE
         )
     }
+
+    companion object {
+        /**
+         * Increment whenever analytics consent must be explicitly re-confirmed.
+         * Installations written before v1 (when analytics defaulted to true) are
+         * migrated safely to disabled without losing any other preferences.
+         */
+        const val CURRENT_ANALYTICS_CONSENT_VERSION = 1
+
+        fun isAnalyticsConsented(rawEnabled: Boolean, storedConsentVersion: Int): Boolean {
+            return rawEnabled && storedConsentVersion >= CURRENT_ANALYTICS_CONSENT_VERSION
+        }
+    }
 }
 
 /**
@@ -285,12 +299,6 @@ data class DailyCount(
     val total: Int get() = swipeUpCount + swipeDownCount
 }
 
-data class AppUsageStat(
-    val packageName: String,
-    val totalSwipes: Int,
-    val activeDurationSec: Long
-)
-
 data class AnalyticsSummary(
     val totalSwipes: Int = 0,
     val todaySwipes: Int = 0,
@@ -298,6 +306,5 @@ data class AnalyticsSummary(
     val totalNextCount: Int = 0,
     val totalPreviousCount: Int = 0,
     val totalActiveDurationSec: Long = 0L,
-    val dailySeries: List<DailyCount> = emptyList(),
-    val topApps: List<AppUsageStat> = emptyList()
+    val dailySeries: List<DailyCount> = emptyList()
 )

@@ -365,7 +365,12 @@ class LazyScrollViewModel(application: Application) : AndroidViewModel(applicati
     fun setAccentPreset(preset: AccentPreset) = updateSettings { it.copy(accentPreset = preset) }
     fun setReducedAnimations(enabled: Boolean) = updateSettings { it.copy(reducedAnimations = enabled) }
     fun setHapticFeedback(enabled: Boolean) = updateSettings { it.copy(hapticFeedbackEnabled = enabled) }
-    fun setAnalyticsEnabled(enabled: Boolean) = updateSettings { it.copy(analyticsEnabled = enabled) }
+    fun setAnalyticsEnabled(enabled: Boolean) = updateSettings {
+        it.copy(
+            analyticsEnabled = enabled,
+            analyticsConsentVersion = LazyScrollSettings.CURRENT_ANALYTICS_CONSENT_VERSION
+        )
+    }
 
     fun clearAnalytics() {
         viewModelScope.launch { container.analyticsRepository.clearAll() }

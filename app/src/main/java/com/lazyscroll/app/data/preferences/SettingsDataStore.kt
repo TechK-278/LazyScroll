@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -64,6 +65,7 @@ class SettingsDataStore(private val context: Context) {
 
         val HAPTIC_ENABLED = booleanPreferencesKey("haptic_enabled")
         val ANALYTICS_ENABLED = booleanPreferencesKey("analytics_enabled")
+        val ANALYTICS_CONSENT_VERSION = intPreferencesKey("analytics_consent_version")
         val SLEEP_TIMER_NOTIFY = booleanPreferencesKey("sleep_timer_notify")
 
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -149,7 +151,11 @@ class SettingsDataStore(private val context: Context) {
             swipeXFraction = (this[Keys.SWIPE_X_FRACTION] ?: LazyScrollConstants.DEFAULT_SWIPE_X_FRACTION)
                 .coerceIn(LazyScrollConstants.MIN_SWIPE_X_FRACTION, LazyScrollConstants.MAX_SWIPE_X_FRACTION),
             hapticFeedbackEnabled = this[Keys.HAPTIC_ENABLED] ?: true,
-            analyticsEnabled = this[Keys.ANALYTICS_ENABLED] ?: false,
+            analyticsEnabled = LazyScrollSettings.isAnalyticsConsented(
+                rawEnabled = this[Keys.ANALYTICS_ENABLED] ?: false,
+                storedConsentVersion = this[Keys.ANALYTICS_CONSENT_VERSION] ?: 0
+            ),
+            analyticsConsentVersion = this[Keys.ANALYTICS_CONSENT_VERSION] ?: 0,
             sleepTimerNotifyEnabled = this[Keys.SLEEP_TIMER_NOTIFY] ?: true,
             themeMode = parseEnum(this[Keys.THEME_MODE], ThemeMode.DARK),
             accentPreset = parseEnum(this[Keys.ACCENT_PRESET], AccentPreset.VIOLET),
@@ -190,6 +196,7 @@ class SettingsDataStore(private val context: Context) {
 
         this[Keys.HAPTIC_ENABLED] = s.hapticFeedbackEnabled
         this[Keys.ANALYTICS_ENABLED] = s.analyticsEnabled
+        this[Keys.ANALYTICS_CONSENT_VERSION] = s.analyticsConsentVersion
         this[Keys.SLEEP_TIMER_NOTIFY] = s.sleepTimerNotifyEnabled
 
         this[Keys.THEME_MODE] = s.themeMode.name
