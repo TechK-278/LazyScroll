@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LazyScroll</string>
+    <string name="app_tagline">Scroll without lifting a finger.</string>
+    <string name="accessibility_service_label">LazyScroll Button Scrolling</string>
+    <string name="accessibility_service_description">Allows LazyScroll to detect physical volume button presses (and optional external remote keys) in your selected apps and translate them into vertical swipe gestures. LazyScroll never reads screen text, messages, or passwords, and works completely offline.</string>
+    <string name="tile_active">Active</string>
+    <string name="tile_paused">Paused</string>
+    <string name="tile_needs_permission">Setup needed</string>
+    <string name="sleep_timer_channel_name">Sleep Timer</string>
+    <string name="sleep_timer_channel_desc">Notifies you when the LazyScroll sleep timer expires and volume buttons return to normal.</string>
+    <string name="sleep_timer_expired_title">Sleep timer finished</string>
+    <string name="sleep_timer_expired_body">LazyScroll paused scrolling. Your volume buttons are back to normal.</string>
+</resources>

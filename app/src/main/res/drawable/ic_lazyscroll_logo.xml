@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original LazyScroll logo: minimal smartphone + two vertical arrows + side volume buttons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Smartphone outline -->
+    <path
+        android:pathData="M37,22h34c3.87,0 7,3.13 7,7v50c0,3.87 -3.13,7 -7,7H37c-3.87,0 -7,-3.13 -7,-7V29c0,-3.87 3.13,-7 7,-7z"
+        android:strokeWidth="4"
+        android:strokeColor="#F5F7FA"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Top speaker pill -->
+    <path
+        android:pathData="M48,29h12"
+        android:strokeWidth="3"
+        android:strokeColor="#A1A8B5"
+        android:strokeLineCap="round" />
+    <!-- Side volume buttons (physical trigger) -->
+    <path
+        android:pathData="M82.5,38v11M82.5,54v11"
+        android:strokeWidth="4.2"
+        android:strokeColor="#A78BFA"
+        android:strokeLineCap="round" />
+    <!-- Up arrow (previous/next vertical scroll) -->
+    <path
+        android:pathData="M47,48l7,-7 7,7"
+        android:strokeWidth="4.2"
+        android:strokeColor="#A78BFA"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Down arrow -->
+    <path
+        android:pathData="M47,62l7,7 7,-7"
+        android:strokeWidth="4.2"
+        android:strokeColor="#67E8F9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Center subtle scroll dot -->
+    <path
+        android:fillColor="#F5F7FA"
+        android:pathData="M54,53a2.2,2.2 0 1,0 0,4.4a2.2,2.2 0 1,0 0,-4.4z" />
+</vector>

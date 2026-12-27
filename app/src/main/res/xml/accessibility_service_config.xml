@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    LazyScroll Accessibility Service Configuration
+    - canRequestFilterKeyEvents: Lets onKeyEvent() receive physical Volume Up/Down presses
+    - flagRequestFilterKeyEvents: Activates key event filtering at runtime
+    - canPerformGestures: Lets dispatchGesture() send vertical swipe paths
+    - canRetrieveWindowContent: Intentionally FALSE — LazyScroll does NOT read screen text,
+      messages, or passwords.
+    - isAccessibilityTool: Intentionally omitted — LazyScroll is a productivity/utility tool,
+      not falsely declared as a dedicated disability accessibility tool.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:canPerformGestures="true"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/accessibility_service_description"
+    android:notificationTimeout="100"
+    android:settingsActivity="com.lazyscroll.app.MainActivity" />
