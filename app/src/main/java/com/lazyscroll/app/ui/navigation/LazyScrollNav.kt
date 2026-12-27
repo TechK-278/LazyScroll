@@ -1,6 +1,9 @@
 package com.lazyscroll.app.ui.navigation
 
 import android.net.Uri
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
@@ -31,6 +34,7 @@ import com.lazyscroll.app.core.utils.FormatUtils
 import com.lazyscroll.app.optional.bluetooth.BluetoothRemoteScreen
 import com.lazyscroll.app.optional.headgesture.HeadGestureScreen
 import com.lazyscroll.app.ui.analytics.AnalyticsScreen
+import com.lazyscroll.app.ui.appearance.AppearanceScreen
 import com.lazyscroll.app.ui.apps.AppConfigScreen
 import com.lazyscroll.app.ui.apps.AppManagerScreen
 import com.lazyscroll.app.ui.controls.ButtonControlsScreen
@@ -58,6 +62,7 @@ object Routes {
     const val TIMER = "timer"
     const val ANALYTICS = "analytics"
     const val SETTINGS = "settings"
+    const val APPEARANCE = "appearance"
     const val HELP = "help"
     const val PRIVACY = "privacy"
     const val BLUETOOTH = "bluetooth"
@@ -138,9 +143,9 @@ fun LazyScrollAppRoot(
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
                             label = { Text(tab.label) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = colors.accent,
-                                selectedTextColor = colors.accent,
-                                indicatorColor = colors.accent.copy(alpha = 0.16f),
+                                selectedIconColor = colors.onPrimaryContainer,
+                                selectedTextColor = colors.textPrimary,
+                                indicatorColor = colors.primaryContainer,
                                 unselectedIconColor = colors.textSecondary,
                                 unselectedTextColor = colors.textSecondary
                             )
@@ -150,9 +155,14 @@ fun LazyScrollAppRoot(
             }
         }
     ) { innerPadding ->
+        val transitionMs = if (settings.reducedAnimations) 0 else 180
         NavHost(
             navController = navController,
             startDestination = startDestination,
+            enterTransition = { fadeIn(tween(transitionMs)) },
+            exitTransition = { fadeOut(tween(transitionMs)) },
+            popEnterTransition = { fadeIn(tween(transitionMs)) },
+            popExitTransition = { fadeOut(tween(transitionMs)) },
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Routes.ONBOARDING) {
@@ -218,7 +228,8 @@ fun LazyScrollAppRoot(
                             restoreState = true
                         }
                     },
-                    onToggleBedMode = { viewModel.toggleBedMode(it) }
+                    onToggleBedMode = { viewModel.toggleBedMode(it) },
+                    onOpenAppearance = { navController.navigate(Routes.APPEARANCE) { launchSingleTop = true } }
                 )
             }
 
@@ -324,9 +335,9 @@ fun LazyScrollAppRoot(
                     permissionEnabled = permissionEnabled,
                     batteryOptimized = batteryOptimized,
                     cameraPermissionGranted = cameraPermissionGranted,
-                    onThemeMode = { viewModel.setThemeMode(it) },
-                    onAccentPreset = { viewModel.setAccentPreset(it) },
-                    onReducedAnimations = { viewModel.setReducedAnimations(it) },
+                    onOpenAppearance = { navController.navigate(Routes.APPEARANCE) { launchSingleTop = true } },
+                    onOpenGestures = { navController.navigate(Routes.GESTURES) { launchSingleTop = true } },
+                    onOpenPlayground = { navController.navigate(Routes.PLAYGROUND) { launchSingleTop = true } },
                     onHapticFeedback = { viewModel.setHapticFeedback(it) },
                     onReverseDirection = { viewModel.setReverseDirection(it) },
                     onBedMode = { viewModel.toggleBedMode(it) },
@@ -342,6 +353,21 @@ fun LazyScrollAppRoot(
                     onResetPreferences = { viewModel.resetPreferencesOnly() },
                     onDisableLazyScroll = { viewModel.disableLazyScroll() },
                     onClearAllData = { viewModel.clearAllLocalData() }
+                )
+            }
+
+            composable(Routes.APPEARANCE) {
+                AppearanceScreen(
+                    settings = settings,
+                    onThemeMode = { viewModel.setThemeMode(it) },
+                    onDynamicColor = { viewModel.setDynamicColorEnabled(it) },
+                    onOledBlack = { viewModel.setOledBlackEnabled(it) },
+                    onAccentPreset = { viewModel.setAccentPreset(it) },
+                    onCustomHue = { viewModel.setCustomAccentHue(it) },
+                    onReducedAnimations = { viewModel.setReducedAnimations(it) },
+                    onHapticFeedback = { viewModel.setHapticFeedback(it) },
+                    onResetAppearance = { viewModel.resetAppearancePreferences() },
+                    onBack = { navController.popBackStack() }
                 )
             }
 

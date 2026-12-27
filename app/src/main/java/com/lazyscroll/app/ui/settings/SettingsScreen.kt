@@ -2,7 +2,6 @@ package com.lazyscroll.app.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,12 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.AccessibilityNew
-import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Bedtime
@@ -27,20 +24,22 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,23 +48,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lazyscroll.app.BuildConfig
 import com.lazyscroll.app.R
-import com.lazyscroll.app.core.model.AccentPreset
 import com.lazyscroll.app.core.model.LazyScrollSettings
-import com.lazyscroll.app.core.model.ThemeMode
 import com.lazyscroll.app.core.utils.AccessibilityHelper
+import com.lazyscroll.app.ui.components.ConfirmationDialog
 import com.lazyscroll.app.ui.components.ScreenTopBar
 import com.lazyscroll.app.ui.components.SectionCard
 import com.lazyscroll.app.ui.components.SectionHeader
 import com.lazyscroll.app.ui.components.SettingsNavRow
 import com.lazyscroll.app.ui.components.SettingsToggleRow
+import com.lazyscroll.app.ui.theme.LazyScrollSpacing
 import com.lazyscroll.app.ui.theme.LazyScrollThemeTokens
 
 @Composable
@@ -74,9 +74,9 @@ fun SettingsScreen(
     permissionEnabled: Boolean,
     batteryOptimized: Boolean,
     cameraPermissionGranted: Boolean,
-    onThemeMode: (ThemeMode) -> Unit,
-    onAccentPreset: (AccentPreset) -> Unit,
-    onReducedAnimations: (Boolean) -> Unit,
+    onOpenAppearance: () -> Unit,
+    onOpenGestures: () -> Unit,
+    onOpenPlayground: () -> Unit,
     onHapticFeedback: (Boolean) -> Unit,
     onReverseDirection: (Boolean) -> Unit,
     onBedMode: (Boolean) -> Unit,
@@ -100,6 +100,12 @@ fun SettingsScreen(
     var showResetPrefsDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
 
+    val appearanceSummary = buildList {
+        add(settings.themeMode.label)
+        if (settings.dynamicColorEnabled) add("Dynamic") else add(settings.accentPreset.label)
+        if (settings.oledBlackEnabled) add("OLED")
+    }.joinToString(" · ")
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -107,94 +113,34 @@ fun SettingsScreen(
     ) {
         ScreenTopBar(
             title = "Settings",
-            subtitle = "Appearance, privacy & advanced features"
+            subtitle = "Preferences, privacy & support"
         )
 
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = LazyScrollSpacing.ScreenHorizontal)
         ) {
             SectionHeader("Appearance")
             SectionCard {
-                Text("Theme", style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThemeMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = settings.themeMode == mode,
-                            onClick = { onThemeMode(mode) },
-                            label = { Text(mode.label) },
-                            modifier = Modifier.weight(1f),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = colors.accent.copy(alpha = 0.2f),
-                                selectedLabelColor = colors.accent
-                            )
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Accent colour", style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AccentPreset.entries.forEach { preset ->
-                        val swatch = Color(if (colors.isDark) preset.darkHex else preset.lightHex)
-                        FilterChip(
-                            selected = settings.accentPreset == preset,
-                            onClick = { onAccentPreset(preset) },
-                            leadingIcon = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(12.dp)
-                                        .clip(CircleShape)
-                                        .background(swatch)
-                                )
-                            },
-                            label = { Text(preset.label.substringAfter(' ')) },
-                            modifier = Modifier.weight(1f),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = swatch.copy(alpha = 0.18f),
-                                selectedLabelColor = swatch
-                            )
-                        )
-                    }
-                }
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 8.dp))
-                SettingsToggleRow(
-                    title = "Reduced animations",
-                    subtitle = "Minimises pulsing and decorative motion",
-                    checked = settings.reducedAnimations,
-                    onCheckedChange = onReducedAnimations,
-                    icon = Icons.Rounded.Animation
+                SettingsNavRow(
+                    title = "Theme & colours",
+                    subtitle = appearanceSummary,
+                    icon = Icons.Rounded.Palette,
+                    onClick = onOpenAppearance
                 )
             }
 
-            SectionHeader("Behaviour")
+            SectionHeader("Scrolling")
             SectionCard {
-                SettingsToggleRow(
-                    title = "Bed Mode",
-                    subtitle = "Dark theme, reduced motion & calmer swipe speed",
-                    checked = settings.bedModeEnabled,
-                    onCheckedChange = onBedMode,
-                    icon = Icons.Rounded.Bedtime
+                SettingsNavRow(
+                    title = "Gesture settings",
+                    subtitle = "${settings.gestureDurationMs} ms · ${(settings.swipeDistance * 100).toInt()}% distance",
+                    icon = Icons.Rounded.Gesture,
+                    onClick = onOpenGestures
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
-                SettingsToggleRow(
-                    title = "Haptic feedback",
-                    subtitle = "Subtle vibration when a gesture completes",
-                    checked = settings.hapticFeedbackEnabled,
-                    onCheckedChange = onHapticFeedback,
-                    icon = Icons.Rounded.Vibration
-                )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsToggleRow(
                     title = "Reverse button direction",
                     subtitle = if (settings.reverseDirection) "Vol Up → Next · Vol Down → Prev" else "Vol Down → Next · Vol Up → Prev",
@@ -202,43 +148,64 @@ fun SettingsScreen(
                     onCheckedChange = onReverseDirection,
                     icon = Icons.Rounded.SwapVert
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
+                SettingsToggleRow(
+                    title = "Bed Mode",
+                    subtitle = "Dark theme, calm motion & gentle swipes",
+                    checked = settings.bedModeEnabled,
+                    onCheckedChange = onBedMode,
+                    icon = Icons.Rounded.Bedtime
+                )
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
+                SettingsToggleRow(
+                    title = "Haptic feedback",
+                    subtitle = "Subtle tap feel when a gesture completes",
+                    checked = settings.hapticFeedbackEnabled,
+                    onCheckedChange = onHapticFeedback,
+                    icon = Icons.Rounded.Vibration
+                )
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "Sleep Timer",
-                    subtitle = "Auto-pause remapping after a set duration",
+                    subtitle = "Auto-pause scrolling after a set time",
                     icon = Icons.Rounded.Timer,
                     onClick = onOpenTimer
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "Battery optimisation",
-                    subtitle = if (batteryOptimized) "Restricted — tap to allow reliable background service" else "Unrestricted",
+                    subtitle = if (batteryOptimized) "Restricted · tap to review" else "Unrestricted",
                     icon = Icons.Rounded.BatteryChargingFull,
                     iconTint = if (batteryOptimized) colors.warning else colors.success,
                     onClick = { AccessibilityHelper.openBatteryOptimizationSettings(context) }
                 )
             }
 
-            SectionHeader("Optional features")
+            SectionHeader("Advanced features")
             SectionCard {
                 SettingsNavRow(
-                    title = "Bluetooth remote support",
-                    subtitle = "Map compatible HID clickers & presentation remotes",
+                    title = "Test Playground",
+                    subtitle = "Try volume buttons on a 12-page sample feed",
+                    icon = Icons.Rounded.SwipeVertical,
+                    onClick = onOpenPlayground
+                )
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
+                SettingsNavRow(
+                    title = "Bluetooth remote",
+                    subtitle = if (settings.bluetoothEnabled) "${settings.bluetoothMappings.size} key(s) mapped" else "Optional HID clickers & remotes",
                     icon = Icons.Rounded.Bluetooth,
-                    iconTint = colors.secondaryAccent,
                     onClick = onOpenBluetooth
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
-                    title = "Head gesture control (Experimental)",
-                    subtitle = "On-device CameraX + ML Kit head tilt demo & calibration",
+                    title = "Head gesture control",
+                    subtitle = "Experimental · in-app on-device demo",
                     icon = Icons.Rounded.Face,
-                    iconTint = colors.warning,
                     onClick = onOpenHeadGesture
                 )
             }
 
-            SectionHeader("Privacy & Security Dashboard")
+            SectionHeader("Privacy & security")
             SectionCard {
                 PrivacyStatusRow(
                     icon = Icons.Rounded.AccessibilityNew,
@@ -272,7 +239,7 @@ fun SettingsScreen(
                     icon = Icons.Rounded.Storage,
                     label = "Local storage",
                     value = "Private DataStore + Room",
-                    accentColor = colors.secondaryAccent
+                    accentColor = colors.textPrimary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 PrivacyStatusRow(
@@ -283,44 +250,44 @@ fun SettingsScreen(
                         if (settings.analyticsEnabled) add("Analytics")
                         if (cameraPermissionGranted) add("Camera perm")
                     }.ifEmpty { listOf("None") }.joinToString(", "),
-                    accentColor = colors.accent
+                    accentColor = colors.primary
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 10.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 10.dp))
                 Text(
-                    text = "How data is processed: button presses and gesture paths are handled locally in memory. Window content retrieval is disabled. Optional analytics stay on-device for at most 30 days.",
+                    text = "Button events and gestures stay local in memory. Window content retrieval is disabled. Optional anonymous analytics are kept for at most 30 days.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 6.dp))
                 SettingsToggleRow(
                     title = "Local usage analytics (opt-in)",
-                    subtitle = if (settings.analyticsEnabled) "Enabled · aggregated counts purged after 30 days" else "Disabled by default",
+                    subtitle = if (settings.analyticsEnabled) "Enabled · anonymous counts, 30-day retention" else "Disabled by default",
                     checked = settings.analyticsEnabled,
                     onCheckedChange = onAnalyticsEnabled
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "View analytics",
                     subtitle = "Anonymous daily & weekly counts",
                     icon = Icons.Rounded.BarChart,
                     onClick = onOpenAnalytics
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "Manage permissions",
-                    subtitle = if (permissionEnabled) "Accessibility enabled · tap to review" else "Not enabled",
+                    subtitle = if (permissionEnabled) "Accessibility enabled" else "Not enabled",
                     icon = Icons.Rounded.AccessibilityNew,
                     iconTint = if (permissionEnabled) colors.success else colors.warning,
                     onClick = onOpenPermissions
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "Privacy policy",
                     subtitle = "Offline design, retention & permissions",
                     icon = Icons.Rounded.Policy,
                     onClick = onOpenPrivacyPolicy
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "Disable LazyScroll",
                     subtitle = "Pause remapping and external remote keys immediately",
@@ -328,7 +295,7 @@ fun SettingsScreen(
                     iconTint = colors.warning,
                     onClick = onDisableLazyScroll
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "Clear analytics data",
                     subtitle = "Delete stored daily swipe counters only",
@@ -336,7 +303,7 @@ fun SettingsScreen(
                     iconTint = colors.error,
                     onClick = { showClearAnalyticsDialog = true }
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "Reset application preferences",
                     subtitle = "Restore default controls, theme & gestures",
@@ -344,7 +311,7 @@ fun SettingsScreen(
                     iconTint = colors.warning,
                     onClick = { showResetPrefsDialog = true }
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "Delete all local application data",
                     subtitle = "Clears preferences, app rules, remote keys & analytics",
@@ -358,11 +325,11 @@ fun SettingsScreen(
             SectionCard {
                 SettingsNavRow(
                     title = "Help & troubleshooting",
-                    subtitle = "FAQs, restricted settings & manufacturer tips",
+                    subtitle = "FAQs, restricted settings & OEM tips",
                     icon = Icons.AutoMirrored.Rounded.HelpOutline,
                     onClick = onOpenHelp
                 )
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
                 SettingsNavRow(
                     title = "About LazyScroll",
                     subtitle = "Version ${BuildConfig.VERSION_NAME}",
@@ -371,109 +338,69 @@ fun SettingsScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
     if (showClearDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            containerColor = colors.surfaceElevated,
-            title = { Text("Clear all local data?", color = colors.textPrimary) },
-            text = {
-                Text(
-                    "This resets all LazyScroll settings, app rules, remote mappings, and analytics stored on your device.",
-                    color = colors.textSecondary
-                )
+        ConfirmationDialog(
+            title = "Clear all local data?",
+            body = "Resets all LazyScroll settings, app rules, remote mappings, and analytics stored on your device.",
+            confirmLabel = "Reset everything",
+            isDestructive = true,
+            onConfirm = {
+                onClearAllData()
+                showClearDialog = false
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    onClearAllData()
-                    showClearDialog = false
-                }) {
-                    Text("Reset everything", color = colors.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) {
-                    Text("Cancel", color = colors.textSecondary)
-                }
-            }
+            onDismiss = { showClearDialog = false }
         )
     }
 
     if (showClearAnalyticsDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearAnalyticsDialog = false },
-            containerColor = colors.surfaceElevated,
-            title = { Text("Clear analytics data?", color = colors.textPrimary) },
-            text = {
-                Text(
-                    "This deletes all aggregated swipe counters stored in the local Room database. Your preferences stay intact.",
-                    color = colors.textSecondary
-                )
+        ConfirmationDialog(
+            title = "Clear analytics data?",
+            body = "Deletes all anonymous swipe counters stored in the local Room database. Your preferences stay intact.",
+            confirmLabel = "Clear analytics",
+            isDestructive = true,
+            onConfirm = {
+                onClearAnalytics()
+                showClearAnalyticsDialog = false
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    onClearAnalytics()
-                    showClearAnalyticsDialog = false
-                }) {
-                    Text("Clear analytics", color = colors.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearAnalyticsDialog = false }) {
-                    Text("Cancel", color = colors.textSecondary)
-                }
-            }
+            onDismiss = { showClearAnalyticsDialog = false }
         )
     }
 
     if (showResetPrefsDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetPrefsDialog = false },
-            containerColor = colors.surfaceElevated,
-            title = { Text("Reset preferences?", color = colors.textPrimary) },
-            text = {
-                Text(
-                    "Restores button mappings, gesture settings, theme, and optional toggles to defaults. Your analytics consent choice is preserved.",
-                    color = colors.textSecondary
-                )
+        ConfirmationDialog(
+            title = "Reset preferences?",
+            body = "Restores button mappings, gesture settings, theme, and optional toggles to defaults. Your analytics consent choice is preserved.",
+            confirmLabel = "Reset",
+            onConfirm = {
+                onResetPreferences()
+                showResetPrefsDialog = false
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    onResetPreferences()
-                    showResetPrefsDialog = false
-                }) {
-                    Text("Reset", color = colors.warning)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetPrefsDialog = false }) {
-                    Text("Cancel", color = colors.textSecondary)
-                }
-            }
+            onDismiss = { showResetPrefsDialog = false }
         )
     }
 
     if (showAboutDialog) {
         AlertDialog(
             onDismissRequest = { showAboutDialog = false },
-            containerColor = colors.surfaceElevated,
+            containerColor = colors.surfaceContainer,
             title = { Text("LazyScroll", color = colors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.app_tagline), color = colors.accent)
-                    Text("Version ${BuildConfig.VERSION_NAME} (Offline-first)", color = colors.textSecondary)
+                    Text(stringResource(R.string.app_tagline), color = colors.primary)
+                    Text("Version ${BuildConfig.VERSION_NAME} · Offline-first", color = colors.textSecondary)
                     Text(
-                        "Built with Kotlin, Jetpack Compose, Material Design 3, and Android AccessibilityService. No root, no backend, no internet permission.",
+                        "Built with Kotlin, Jetpack Compose, Material Design 3, and Android AccessibilityService.",
                         color = colors.textSecondary
                     )
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showAboutDialog = false }) {
-                    Text("Close", color = colors.accent)
+                    Text("Close", color = colors.primary)
                 }
             }
         )
@@ -482,7 +409,7 @@ fun SettingsScreen(
 
 @Composable
 private fun PrivacyStatusRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     value: String,
     accentColor: Color
@@ -491,10 +418,10 @@ private fun PrivacyStatusRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            androidx.compose.material3.Icon(
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = accentColor,
