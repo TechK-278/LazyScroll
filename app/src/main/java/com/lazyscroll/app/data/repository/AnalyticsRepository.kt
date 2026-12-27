@@ -8,10 +8,11 @@ import com.lazyscroll.app.data.database.AnalyticsDao
 import com.lazyscroll.app.data.database.DailyAppUsageEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.Calendar
 
 /**
  * Local-only analytics repository backed by Room.
- * Strictly respects the user's analyticsEnabled preference.
+ * Strictly opt-in (disabled by default) and enforces a 30-day maximum retention period.
  */
 class AnalyticsRepository(private val dao: AnalyticsDao) {
 
@@ -26,6 +27,7 @@ class AnalyticsRepository(private val dao: AnalyticsDao) {
         estimatedActiveSec: Long = 8L
     ) {
         if (!analyticsEnabled || packageName.isBlank()) return
+        purgeExpiredRecords()
         val today = FormatUtils.todayDateKey()
         val existing = dao.getRow(today, packageName)
         val updated = if (existing == null) {
@@ -46,8 +48,35 @@ class AnalyticsRepository(private val dao: AnalyticsDao) {
         dao.upsert(updated)
     }
 
+    /**
+     * Automatically deletes daily analytics rows older than [retentionDays].
+     */
+    suspend fun purgeExpiredRecords(
+        retentionDays: Int = RETENTION_DAYS,
+        nowMs: Long = System.currentTimeMillis()
+    ): Int {
+        val cutoff = computeCutoffDateKey(retentionDays = retentionDays, nowMs = nowMs)
+        return dao.deleteOlderThan(cutoff)
+    }
+
     suspend fun clearAll() {
         dao.clearAll()
+    }
+
+    companion object {
+        const val RETENTION_DAYS = 30
+
+        fun computeCutoffDateKey(
+            retentionDays: Int = RETENTION_DAYS,
+            nowMs: Long = System.currentTimeMillis()
+        ): String {
+            val safeDays = retentionDays.coerceAtLeast(1)
+            val cal = Calendar.getInstance().apply {
+                timeInMillis = nowMs
+                add(Calendar.DAY_OF_YEAR, -(safeDays - 1))
+            }
+            return FormatUtils.todayDateKey(cal.timeInMillis)
+        }
     }
 
     private fun buildSummary(rows: List<DailyAppUsageEntity>): AnalyticsSummary {

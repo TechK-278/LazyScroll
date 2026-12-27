@@ -201,7 +201,7 @@ data class LazyScrollSettings(
 
     // Feedback & privacy
     val hapticFeedbackEnabled: Boolean = true,
-    val analyticsEnabled: Boolean = true,
+    val analyticsEnabled: Boolean = false,
     val sleepTimerNotifyEnabled: Boolean = true,
 
     // Appearance

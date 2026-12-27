@@ -149,7 +149,7 @@ class SettingsDataStore(private val context: Context) {
             swipeXFraction = (this[Keys.SWIPE_X_FRACTION] ?: LazyScrollConstants.DEFAULT_SWIPE_X_FRACTION)
                 .coerceIn(LazyScrollConstants.MIN_SWIPE_X_FRACTION, LazyScrollConstants.MAX_SWIPE_X_FRACTION),
             hapticFeedbackEnabled = this[Keys.HAPTIC_ENABLED] ?: true,
-            analyticsEnabled = this[Keys.ANALYTICS_ENABLED] ?: true,
+            analyticsEnabled = this[Keys.ANALYTICS_ENABLED] ?: false,
             sleepTimerNotifyEnabled = this[Keys.SLEEP_TIMER_NOTIFY] ?: true,
             themeMode = parseEnum(this[Keys.THEME_MODE], ThemeMode.DARK),
             accentPreset = parseEnum(this[Keys.ACCENT_PRESET], AccentPreset.VIOLET),

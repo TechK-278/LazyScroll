@@ -49,6 +49,10 @@ class AppContainer(context: Context) {
     )
 
     init {
+        // Enforce 30-day local analytics retention on startup.
+        appScope.launch {
+            runCatching { analyticsRepository.purgeExpiredRecords() }
+        }
         // Keep the zero-IO in-memory snapshot in sync with DataStore for ScrollAccessibilityService
         appScope.launch {
             settingsDataStore.settingsFlow.collect { settings ->

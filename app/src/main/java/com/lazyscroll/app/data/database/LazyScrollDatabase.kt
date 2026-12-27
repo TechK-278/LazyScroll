@@ -38,6 +38,9 @@ interface AnalyticsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: DailyAppUsageEntity)
 
+    @Query("DELETE FROM daily_app_usage WHERE dateKey < :cutoffDateKey")
+    suspend fun deleteOlderThan(cutoffDateKey: String): Int
+
     @Query("DELETE FROM daily_app_usage")
     suspend fun clearAll()
 }
