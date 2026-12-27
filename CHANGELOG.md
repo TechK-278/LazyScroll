@@ -2,6 +2,19 @@
 
 All notable changes to **LazyScroll** (`com.lazyscroll.app`) follow Conventional Commits 1.0.0.
 
+## [1.1.0] — 2026-12-27
+
+### Added
+- Complete Material Design 3 UI/UX redesign with **Material You dynamic colours** (API 31+), **Follow System** default, **Light**, **Dark**, and **OLED Black** modes.
+- Curated accent palette (`Monochrome`, `Sage Green`, `Ocean Blue`, `Terracotta`, `Graphite`, `Custom` hue) with legacy accent migration and pure-Kotlin HSL tonal math.
+- Dedicated `AppearanceScreen` (`Settings → Appearance`) with miniature Light/Dark/System preview cards and live accent preview.
+- Redesigned calm Home dashboard (138dp circular power toggle without continuous glow), native Settings-style Apps list, smartphone-illustrated Controls screen with collapsible Advanced timing, and reorganized Settings.
+- `AppearanceThemeTest` (4 instrumented tests covering modes, OLED, custom hue, `1.5×` font scale, service non-interruption, and isolated DataStore persistence) and `ThemePreferencesTest` (WCAG AA contrast matrix).
+- `EmulatorVisualPreviewTest` (emulator-only guard) generating 21 synthetic PNG previews in `docs/screenshots/`.
+
+### Fixed
+- Resolved both `ModifierParameter` lint warnings in `Components.kt` (`0` non-version lint findings).
+
 ## [1.0.0] — 2026-12-27
 
 ### Added
